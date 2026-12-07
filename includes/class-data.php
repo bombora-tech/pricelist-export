@@ -64,7 +64,7 @@ final class Data {
 	 * @return array<int,array{name:string,items:array<int,array<string,mixed>>}>
 	 */
 	public function groups(): array {
-		$items = $this->items();
+		$items = $this->mark_best( $this->items() );
 
 		if ( empty( $this->opt['group'] ) ) {
 			$this->sort( $items );
@@ -98,6 +98,39 @@ final class Data {
 			);
 		}
 		return $out;
+	}
+
+	/**
+	 * Označení nejprodávanějších: ručně vybrané a/nebo TOP N podle prodejů (total_sales).
+	 *
+	 * @param array<int,array<string,mixed>> $items Položky.
+	 * @return array<int,array<string,mixed>>
+	 */
+	private function mark_best( array $items ): array {
+		$mode   = (string) $this->s['best_mode'];
+		$manual = array_map( 'intval', (array) $this->s['best_prods'] );
+		$best   = array();
+		if ( in_array( $mode, array( 'manual', 'both' ), true ) ) {
+			$best = array_flip( $manual );
+		}
+		if ( in_array( $mode, array( 'auto', 'both' ), true ) && (int) $this->s['best_count'] > 0 ) {
+			$sales = array();
+			foreach ( $items as $it ) {
+				$n = (int) $it['sales'];
+				if ( $n > 0 ) {
+					$sales[ $it['id'] ] = $n;
+				}
+			}
+			arsort( $sales );
+			foreach ( array_slice( array_keys( $sales ), 0, (int) $this->s['best_count'] ) as $id ) {
+				$best[ $id ] = true;
+			}
+		}
+		foreach ( $items as &$it ) {
+			$it['best'] = isset( $best[ $it['id'] ] ) || isset( $best[ $it['parent'] ] );
+		}
+		unset( $it );
+		return $items;
 	}
 
 	/**
@@ -313,6 +346,9 @@ final class Data {
 
 		return array(
 			'id'         => $p->get_id(),
+			'parent'     => $parent ? $parent->get_id() : 0,
+			'sales'      => (int) $base->get_total_sales( 'edit' ),
+			'best'       => false,
 			'title'      => $title,
 			'name'       => $name,
 			'brand'      => $brand,

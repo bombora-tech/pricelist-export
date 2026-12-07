@@ -156,7 +156,10 @@ table.pl tr.oosrow td { color: #8b979f; }
 .pexcl { white-space: nowrap; font-size: 11pt; font-weight: bold; color: ' . $ink . '; }
 .pexcl .l, .pincl .l { font-size: 6.4pt; font-weight: normal; color: #5d6b75; }
 .pincl { font-size: 7.6pt; color: #3b4a55; }
-.imgbox { text-align: center; }
+.imgbox { text-align: center; position: relative; }
+.best { position: absolute; top: 0; left: 0; background: ' . $a2 . '; color: #fff; font-size: 6.6pt; font-weight: bold; border-radius: 2.4mm; padding: .6mm 2mm; }
+.bestpill { display: inline-block; white-space: nowrap; background: ' . $a2 . '; color: #fff; font-size: 6.2pt; font-weight: bold; border-radius: 1.6mm; padding: .3mm 1.6mm; margin-left: 1mm; }
+.vbest { position: absolute; right: 2.4mm; bottom: 2.4mm; background: #8a2a1e; color: #fff8ea; font-size: 6.8pt; font-weight: bold; border-radius: 3mm; padding: .8mm 2.2mm; }
 .noimg { background: #eef3f4; color: #9aa7ae; text-align: center; font-size: 7pt; border-radius: 3mm; }
 
 /* Mřížka – 3 sloupce */
@@ -207,7 +210,8 @@ table.show .band .pexcl { font-size: 13pt; }
 
 /* Barva vína a Qvevri */
 img.wdot { width: 2.6mm; height: 2.6mm; margin-right: 1.3mm; vertical-align: middle; }
-img.qv { width: 3.6mm; height: 3.6mm; vertical-align: middle; margin-left: 1.2mm; }
+img.qv { width: 3.6mm; height: 3.6mm; vertical-align: middle; margin-right: 1.3mm; }
+.legend img.qv { margin-right: .6mm; }
 .legend { font-size: 7pt; color: #5d6b75; margin: -1.6mm 0 3.4mm; }
 .legend span.it { margin-right: 4mm; white-space: nowrap; }
 
@@ -380,6 +384,12 @@ body.style-vintage .doc-title { color: #3e2a1c; }
 		if ( '' !== $bank ) {
 			$c2[] = esc_html( $t['bank'] . ': ' . $bank );
 		}
+		$extra = trim( (string) $s[ 'cs' === I18n::text_lang( $this->opt['lang'] ) ? 'extra_cs' : 'extra_en' ] );
+		foreach ( '' !== $extra ? preg_split( '/\r?\n/', $extra ) : array() as $line ) {
+			if ( '' !== trim( $line ) ) {
+				$c2[] = esc_html( trim( $line ) );
+			}
+		}
 
 		$h  = '<div class="cwrap"><table class="contacts"><tr><td>' . $c1 . '</td><td>' . implode( '<br>', $c2 ) . '</td>';
 		$h .= '<td class="order">' . ( '' !== $s['web'] ? '<div class="lbl">' . esc_html( $t['order_online'] ) . '</div><div class="web">' . $this->web_html() . '</div>' : '' ) . '</td></tr></table></div>';
@@ -504,7 +514,7 @@ body.style-vintage .doc-title { color: #3e2a1c; }
 				}
 				$h .= '<tr class="' . esc_attr( implode( ' ', $cls ) ) . '">';
 				$h .= '<td class="brand">' . esc_html( $it['brand'] ) . '</td>';
-				$h .= '<td>' . $this->dot( $it ) . esc_html( '' !== $it['brand'] ? $it['name'] : $it['title'] ) . $this->qv( $it ) . ( $it['in_stock'] ? '' : ' <span class="oos">' . esc_html( $t['out_of_stock'] ) . '</span>' ) . '</td>';
+				$h .= '<td>' . $this->dot( $it ) . $this->qv( $it ) . esc_html( '' !== $it['brand'] ? $it['name'] : $it['title'] ) . $this->best_pill( $it ) . ( $it['in_stock'] ? '' : ' <span class="oos">' . esc_html( $t['out_of_stock'] ) . '</span>' ) . '</td>';
 				if ( $o['col_size'] ) {
 					$h .= '<td class="num">' . esc_html( $it['size'] ) . '</td>';
 				}
@@ -586,7 +596,41 @@ body.style-vintage .doc-title { color: #3e2a1c; }
 		if ( ! $path ) {
 			return '<div class="noimg">–</div>';
 		}
-		return '<div class="imgbox"><img src="' . esc_attr( $path ) . '" alt=""></div>';
+		return '<div class="imgbox">' . $this->best_badge( $it ) . '<img src="' . esc_attr( $path ) . '" alt=""></div>';
+	}
+
+	/** Je štítek nejprodávanější zapnutý pro tuto položku? */
+	private function is_best( array $it ): bool {
+		return ! empty( $this->opt['bestseller'] ) && ! empty( $it['best'] ) && 'none' !== $this->s['best_mode'];
+	}
+
+	private function best_label(): string {
+		$k = 'cs' === I18n::text_lang( $this->opt['lang'] ) ? 'best_cs' : 'best_en';
+		return (string) $this->s[ $k ];
+	}
+
+	/**
+	 * Štítek u fotky (katalog).
+	 *
+	 * @param array<string,mixed> $it Položka.
+	 */
+	private function best_badge( array $it ): string {
+		if ( ! $this->is_best( $it ) || '' === $this->best_label() ) {
+			return '';
+		}
+		return '<div class="best"><span class="dj">★</span> ' . esc_html( $this->best_label() ) . '</div>';
+	}
+
+	/**
+	 * Štítek v řádku tabulky.
+	 *
+	 * @param array<string,mixed> $it Položka.
+	 */
+	private function best_pill( array $it ): string {
+		if ( ! $this->is_best( $it ) || '' === $this->best_label() ) {
+			return '';
+		}
+		return ' <span class="bestpill"><span class="dj">★</span> ' . esc_html( $this->best_label() ) . '</span>';
 	}
 
 	/**
@@ -597,7 +641,7 @@ body.style-vintage .doc-title { color: #3e2a1c; }
 		// Prázdný řádek značky drží zarovnání karet v řadě.
 		$h .= '<div class="brandline">' . ( '' !== $it['brand'] ? esc_html( $it['brand'] ) : '&nbsp;' )
 			. ( $oos && ! $it['in_stock'] ? ' <span class="oos">' . esc_html( $this->t['out_of_stock'] ) . '</span>' : '' ) . '</div>';
-		$h .= '<div class="pname">' . $this->dot( $it ) . esc_html( '' !== $it['brand'] ? $it['name'] : $it['title'] ) . $this->qv( $it ) . '</div>';
+		$h .= '<div class="pname">' . $this->dot( $it ) . $this->qv( $it ) . esc_html( '' !== $it['brand'] ? $it['name'] : $it['title'] ) . '</div>';
 		return $h;
 	}
 
@@ -667,7 +711,7 @@ body.style-vintage .doc-title { color: #3e2a1c; }
 		$sub   = is_array( $parts ) ? implode( ' – ', $parts ) : '';
 
 		$path = Images::prepared( (int) $it['image_id'], 520, false, true );
-		$img  = '<div class="varch">';
+		$img  = '<div class="varch">' . ( $this->is_best( $it ) && '' !== $this->best_label() ? '<div class="vbest"><span class="dj">★</span> ' . esc_html( $this->best_label() ) . '</div>' : '' );
 		$img .= $path ? '<img class="prod" src="' . esc_attr( $path ) . '" alt="">' : '<div class="noimg">–</div>';
 		if ( ! empty( $this->opt['stamp'] ) && ! empty( $it['georgia'] ) ) {
 			$img .= '<div class="vorigin"><img src="' . esc_attr( BOMBORA_PLE_DIR . 'assets/pdf/origin-ge.png' ) . '" alt="">' . esc_html( $t['georgia'] ) . '</div>';
@@ -678,7 +722,7 @@ body.style-vintage .doc-title { color: #3e2a1c; }
 		if ( '' !== $it['brand'] ) {
 			$txt .= '<div class="vbrand">' . esc_html( $it['brand'] ) . '</div>';
 		}
-		$txt .= '<div class="vname">' . $this->dot( $it ) . esc_html( $main ) . $this->qv( $it ) . '</div>';
+		$txt .= '<div class="vname">' . $this->dot( $it ) . $this->qv( $it ) . esc_html( $main ) . '</div>';
 		if ( '' !== $sub ) {
 			$txt .= '<div class="vsub">' . esc_html( $sub ) . '</div>';
 		}

@@ -2,6 +2,15 @@
 
 Formát podle [Keep a Changelog](https://keepachangelog.com/cs/), verze podle [SemVer](https://semver.org/lang/cs/).
 
+## [1.5.0] - 2026-12-07
+
+### Přidáno
+- Štítek **Nejprodávanější** (text CS/EN nastavitelný): u fotky v katalogu, v tabulce u názvu. Výběr v *Data a ceny → Nejprodávanější produkty*: automaticky TOP N podle prodejů (total_sales), ručně vybrané, obojí, nebo vypnuto. Volba při exportu.
+- *Firma a vzhled → Další řádky kontaktů* (CS/EN): libovolné řádky pod telefonem a e-mailem (např. výdej zboží, uzávěrka objednávek).
+
+### Změněno
+- Ikona Qvevri hned vedle barevné tečky (před názvem).
+
 ## [1.4.0] - 2026-12-07
 
 ### Přidáno

@@ -40,6 +40,13 @@ final class Settings {
 			'contact_person' => 'Aleksandre Chačaturov',
 			'bank_czk'       => '',
 			'bank_eur'       => '',
+			'extra_cs'       => '',      // Další řádky kontaktů (každý řádek zvlášť).
+			'extra_en'       => '',
+			'best_mode'      => 'auto',  // none | auto | manual | both.
+			'best_count'     => 10,
+			'best_prods'     => array(),
+			'best_cs'        => 'Nejprodávanější',
+			'best_en'        => 'Bestseller',
 			'note_cs'        => 'Ceny jsou uvedeny za 1 ks. Objednávky v násobcích kartonu na webu %web%. Změna cen a dostupnosti vyhrazena.',
 			'ship_cs'        => 'Doprava zdarma: po Praze od 5 000 Kč bez DPH, po celé ČR od 10 000 Kč bez DPH.',
 			'ship_en'        => 'Free delivery: within Prague from CZK 5,000 excl. VAT, within the Czech Republic from CZK 10,000 excl. VAT.',
@@ -94,6 +101,8 @@ final class Settings {
 			$out['note_cs'] = isset( $in['note_cs'] ) ? sanitize_textarea_field( $in['note_cs'] ) : '';
 			$out['note_en'] = isset( $in['note_en'] ) ? sanitize_textarea_field( $in['note_en'] ) : '';
 			$out['ship_cs'] = isset( $in['ship_cs'] ) ? sanitize_textarea_field( $in['ship_cs'] ) : '';
+			$out['extra_cs'] = isset( $in['extra_cs'] ) ? sanitize_textarea_field( $in['extra_cs'] ) : '';
+			$out['extra_en'] = isset( $in['extra_en'] ) ? sanitize_textarea_field( $in['extra_en'] ) : '';
 			$out['ship_en'] = isset( $in['ship_en'] ) ? sanitize_textarea_field( $in['ship_en'] ) : '';
 			foreach ( array( 'accent', 'accent_text', 'accent2', 'ink' ) as $k ) {
 				$v         = isset( $in[ $k ] ) ? sanitize_hex_color( $in[ $k ] ) : '';
@@ -117,6 +126,11 @@ final class Settings {
 			$out['strip_brand']  = empty( $in['strip_brand'] ) ? 0 : 1;
 			$out['hide_hidden']  = empty( $in['hide_hidden'] ) ? 0 : 1;
 			$out['exclude_cats']  = ( isset( $in['exclude_cats'] ) && is_array( $in['exclude_cats'] ) ) ? array_values( array_filter( array_map( 'absint', $in['exclude_cats'] ) ) ) : array();
+			$out['best_mode']  = ( isset( $in['best_mode'] ) && in_array( $in['best_mode'], array( 'none', 'auto', 'manual', 'both' ), true ) ) ? $in['best_mode'] : 'auto';
+			$out['best_count'] = isset( $in['best_count'] ) ? min( 100, absint( $in['best_count'] ) ) : 10;
+			$out['best_prods'] = ( isset( $in['best_prods'] ) && is_array( $in['best_prods'] ) ) ? array_values( array_filter( array_map( 'absint', $in['best_prods'] ) ) ) : array();
+			$out['best_cs']    = isset( $in['best_cs'] ) ? sanitize_text_field( $in['best_cs'] ) : $d['best_cs'];
+			$out['best_en']    = isset( $in['best_en'] ) ? sanitize_text_field( $in['best_en'] ) : $d['best_en'];
 			$out['exclude_prods'] = ( isset( $in['exclude_prods'] ) && is_array( $in['exclude_prods'] ) ) ? array_values( array_filter( array_map( 'absint', $in['exclude_prods'] ) ) ) : array();
 			$bs                  = isset( $in['brand_source'] ) ? (string) $in['brand_source'] : 'auto';
 			$out['brand_source'] = preg_match( '/^(auto|none|tax:[a-z0-9_\-]+|attr:[a-z0-9_\-]+)$/', $bs ) ? $bs : 'auto';
@@ -155,6 +169,7 @@ final class Settings {
 			'stamp'      => 1,
 			'show_desc'  => 0,
 			'wine_marks' => 1,
+			'bestseller' => 1,
 			'valid_from' => wp_date( 'Y-m-d' ),
 		);
 	}
@@ -177,7 +192,7 @@ final class Settings {
 		$out['stock']    = ( isset( $in['stock'] ) && 'all' === $in['stock'] ) ? 'all' : 'instock';
 		$out['cats']     = ( isset( $in['cats'] ) && is_array( $in['cats'] ) ) ? array_values( array_filter( array_map( 'absint', $in['cats'] ) ) ) : array();
 		$out['sort']     = ( isset( $in['sort'] ) && in_array( $in['sort'], array( 'brand', 'name', 'menu' ), true ) ) ? $in['sort'] : $d['sort'];
-		foreach ( array( 'group', 'col_size', 'col_sku', 'col_ean', 'col_vat', 'col_carton', 'cover', 'cat_break', 'stamp', 'show_desc', 'wine_marks' ) as $k ) {
+		foreach ( array( 'group', 'col_size', 'col_sku', 'col_ean', 'col_vat', 'col_carton', 'cover', 'cat_break', 'stamp', 'show_desc', 'wine_marks', 'bestseller' ) as $k ) {
 			$out[ $k ] = empty( $in[ $k ] ) ? 0 : 1;
 		}
 		$date              = isset( $in['valid_from'] ) ? (string) $in['valid_from'] : '';

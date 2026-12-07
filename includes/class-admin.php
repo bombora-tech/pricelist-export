@@ -202,6 +202,7 @@ final class Admin {
 						</td></tr>
 						<tr><th>Doplňkové údaje</th><td>
 							<label><input type="checkbox" name="show_desc" value="1" <?php checked( 1, (int) $o['show_desc'] ); ?>> Popis produktu (katalog)</label>
+							<label><input type="checkbox" name="bestseller" value="1" <?php checked( 1, (int) $o['bestseller'] ); ?>> Štítek nejprodávanějších</label>
 							<label><input type="checkbox" name="wine_marks" value="1" <?php checked( 1, (int) $o['wine_marks'] ); ?>> Barevná tečka podle barvy vína + ikona Qvevri</label>
 							<label><input type="checkbox" name="col_size" value="1" <?php checked( 1, (int) $o['col_size'] ); ?>> Objem / hmotnost zvlášť (ne v názvu)</label>
 							<label><input type="checkbox" name="col_ean" value="1" <?php checked( 1, (int) $o['col_ean'] ); ?>> EAN</label>
@@ -312,6 +313,7 @@ final class Admin {
 			<input type="hidden" name="<?php echo esc_attr( $n ); ?>[_tab]" value="company">
 			<div class="bple-card">
 				<h2>Logo a firma</h2>
+				<p class="description">Tyto údaje se tisknou do hlavičky, na titulní stranu a do zápatí PDF. Co necháte prázdné, to se nezobrazí.</p>
 				<table class="form-table">
 					<tr><th scope="row">Logo</th><td>
 						<div class="bple-logo-prev"><?php echo $logo ? '<img src="' . esc_url( $logo ) . '" alt="">' : '<span>Bez loga se zobrazí název firmy.</span>'; ?></div>
@@ -334,6 +336,11 @@ final class Admin {
 					self::field( 'bank_czk', 'Bankovní účet (CZK)', 'Nepovinné – zobrazí se v ceníku v CZK.' );
 					self::field( 'bank_eur', 'Bankovní účet / IBAN (EUR)', 'Nepovinné – zobrazí se v ceníku v EUR.' );
 					?>
+					<tr><th scope="row"><label for="bple-extra_cs">Další řádky kontaktů</label></th><td>
+						<textarea id="bple-extra_cs" name="<?php echo esc_attr( $n ); ?>[extra_cs]" rows="3" class="regular-text" placeholder="např. Výdej zboží: Jiřice&#10;Objednávky do 12:00 = expedice týž den"><?php echo esc_textarea( $s['extra_cs'] ); ?></textarea>
+						<textarea id="bple-extra_en" name="<?php echo esc_attr( $n ); ?>[extra_en]" rows="3" class="regular-text" placeholder="anglicky (pro export v angličtině)" style="margin-top:6px"><?php echo esc_textarea( $s['extra_en'] ); ?></textarea>
+						<p class="description">Každý řádek se zobrazí pod telefonem a e-mailem. Česky / anglicky podle jazyka exportu.</p>
+					</td></tr>
 				</table>
 			</div>
 			<div class="bple-card">
@@ -401,6 +408,43 @@ final class Admin {
 					</td></tr>
 					<tr><th scope="row">Pravidlo skladu</th><td>
 						<label><input type="checkbox" name="<?php echo esc_attr( $n ); ?>[carton_rule]" value="1" <?php checked( 1, (int) $s['carton_rule'] ); ?>> Méně kusů skladem než celý karton = není skladem</label>
+					</td></tr>
+				</table>
+			</div>
+			<div class="bple-card">
+				<h2>Nejprodávanější produkty</h2>
+				<table class="form-table">
+					<tr><th scope="row">Které produkty</th><td>
+						<?php
+						$modes = array(
+							'auto'   => 'Automaticky podle prodejů na tomto webu',
+							'manual' => 'Jen ručně vybrané',
+							'both'   => 'Automaticky + ručně vybrané',
+							'none'   => 'Žádné (štítek vypnutý)',
+						);
+						foreach ( $modes as $k => $label ) {
+							printf( '<label style="display:block;margin:2px 0"><input type="radio" name="%1$s[best_mode]" value="%2$s" %3$s> %4$s</label>', esc_attr( $n ), esc_attr( $k ), checked( $k, $s['best_mode'], false ), esc_html( $label ) );
+						}
+						?>
+					</td></tr>
+					<tr><th scope="row"><label for="bple-bestcount">Počet automaticky</label></th><td>
+						<input type="number" min="0" max="100" id="bple-bestcount" name="<?php echo esc_attr( $n ); ?>[best_count]" value="<?php echo (int) $s['best_count']; ?>" class="small-text"> nejprodávanějších z exportovaných produktů (počet prodaných kusů ve WooCommerce)
+					</td></tr>
+					<tr><th scope="row"><label for="bple-bestprods">Ručně vybrané</label></th><td>
+						<select id="bple-bestprods" class="wc-product-search" multiple="multiple" style="width:100%;max-width:520px" name="<?php echo esc_attr( $n ); ?>[best_prods][]" data-placeholder="Hledat produkt…" data-action="woocommerce_json_search_products_and_variations">
+							<?php
+							foreach ( (array) $s['best_prods'] as $pid ) {
+								$pr = wc_get_product( (int) $pid );
+								if ( $pr ) {
+									echo '<option value="' . (int) $pid . '" selected="selected">' . esc_html( wp_strip_all_tags( $pr->get_formatted_name() ) ) . '</option>';
+								}
+							}
+							?>
+						</select>
+					</td></tr>
+					<tr><th scope="row">Text štítku</th><td>
+						<input type="text" name="<?php echo esc_attr( $n ); ?>[best_cs]" value="<?php echo esc_attr( $s['best_cs'] ); ?>" class="regular-text" placeholder="česky"><br>
+						<input type="text" name="<?php echo esc_attr( $n ); ?>[best_en]" value="<?php echo esc_attr( $s['best_en'] ); ?>" class="regular-text" placeholder="anglicky" style="margin-top:6px">
 					</td></tr>
 				</table>
 			</div>
