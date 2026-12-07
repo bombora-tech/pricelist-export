@@ -3,7 +3,7 @@
  * Plugin Name:       Bombora Pricelist Export
  * Plugin URI:        https://github.com/bombora-tech/pricelist-export
  * Description:       Export produktů WooCommerce do PDF: velkoobchodní ceník (tabulka) a katalog s fotkami ve více stylech. Volba jazyka (WPML), měny CZK/EUR (WCML), jen skladem / vše, kategorie; logo a kontakty firmy v hlavičce.
- * Version:           1.1.0
+ * Version:           1.2.0
  * Requires at least: 6.0
  * Requires PHP:      7.4
  * Requires Plugins:  woocommerce
@@ -19,7 +19,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'BOMBORA_PLE_VERSION', '1.1.0' );
+define( 'BOMBORA_PLE_VERSION', '1.2.0' );
 define( 'BOMBORA_PLE_FILE', __FILE__ );
 define( 'BOMBORA_PLE_DIR', plugin_dir_path( __FILE__ ) );
 define( 'BOMBORA_PLE_URL', plugin_dir_url( __FILE__ ) );

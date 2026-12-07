@@ -283,6 +283,8 @@ final class Data {
 			'brand'      => $brand,
 			'desc'       => $desc,
 			'size'       => $size,
+			'params'     => $this->params( $trp, $parent ? $tr_base : null ),
+			'georgia'    => $this->is_georgian( $trp, $desc ),
 			'sku'        => (string) $p->get_sku(),
 			'ean'        => $this->ean( $p, $base ),
 			'carton'     => $carton,
@@ -606,6 +608,56 @@ final class Data {
 			}
 		}
 		return '';
+	}
+
+	/**
+	 * Viditelné atributy produktu pro katalog (Region, Odrůda …) bez značky, objemu,
+	 * alkoholu a ročníku (ty do textů nepatří).
+	 *
+	 * @return array<int,array{0:string,1:string}>
+	 */
+	private function params( \WC_Product $p, ?\WC_Product $parent ): array {
+		$src  = $parent ? $parent : $p;
+		$skip = '/(znack|brand|vyrobc|producer|objem|hmotnost|volume|weight|baleni|obsah|alkohol|alcohol|abv|rocnik|vintage|ean|gtin)/i';
+		$out  = array();
+		foreach ( $src->get_attributes() as $key => $attr ) {
+			if ( ! $attr instanceof \WC_Product_Attribute || ! $attr->get_visible() || $attr->get_variation() ) {
+				continue;
+			}
+			if ( preg_match( $skip, (string) $key ) ) {
+				continue;
+			}
+			$value = trim( (string) $src->get_attribute( $key ) );
+			if ( '' === $value ) {
+				continue;
+			}
+			$label = $attr->is_taxonomy() ? wc_attribute_label( $attr->get_name(), $src ) : $attr->get_name();
+			if ( preg_match( $skip, remove_accents( (string) $label ) ) ) {
+				continue;
+			}
+			$out[] = array( html_entity_decode( (string) $label, ENT_QUOTES, 'UTF-8' ), html_entity_decode( $value, ENT_QUOTES, 'UTF-8' ) );
+			if ( count( $out ) >= 4 ) {
+				break;
+			}
+		}
+		return (array) apply_filters( 'bombora_ple_params', $out, $p );
+	}
+
+	/**
+	 * Původ Gruzie: atribut země původu, jinak zmínka v názvu/popisu (a ne Arménie apod.).
+	 */
+	private function is_georgian( \WC_Product $p, string $desc ): bool {
+		foreach ( array( 'pa_zeme-puvodu', 'pa_zeme', 'pa_puvod', 'pa_country', 'pa_origin', 'pa_country-of-origin' ) as $k ) {
+			$v = remove_accents( strtolower( (string) $p->get_attribute( $k ) ) );
+			if ( '' !== $v ) {
+				return (bool) preg_match( '/gruz|georg|gurc/', $v );
+			}
+		}
+		$t = remove_accents( strtolower( $p->get_name() . ' ' . $desc ) );
+		if ( preg_match( '/armen|azerbajd|azerbaij|ukrajin|ukrain|moldav|cesk|czech/', $t ) ) {
+			return false;
+		}
+		return (bool) apply_filters( 'bombora_ple_is_georgian', (bool) preg_match( '/gruzi|gruzin|georgi/', $t ), $p );
 	}
 
 	/**

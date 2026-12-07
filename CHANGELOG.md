@@ -2,6 +2,14 @@
 
 Formát podle [Keep a Changelog](https://keepachangelog.com/cs/), verze podle [SemVer](https://semver.org/lang/cs/).
 
+## [1.2.0] - 2026-12-07
+
+### Přidáno
+- Styl katalogu **Vintage**: papírové pozadí na každé straně, produkty střídavě vlevo a vpravo (3 na stranu), název v pruhu (značka, název velkým písmem, podtitul), popis, parametry z viditelných atributů (Region, Odrůda …), objem a karton, cenový štítek „CZK | cena“ (bez DPH) a cena s DPH.
+- Razítko „Made in Georgia“ (volitelné) – jen u produktů z Gruzie (atribut země původu, jinak zmínka o Gruzii v názvu/popisu; arménské a jiné produkty ho nedostanou).
+- Fotky na bílém pozadí se pro styl Vintage automaticky ořežou do průhledna (jen bílá plocha spojená s okrajem fotky).
+- V parametrech se nikdy nezobrazí obsah alkoholu ani ročník.
+
 ## [1.1.0] - 2026-12-07
 
 ### Přidáno

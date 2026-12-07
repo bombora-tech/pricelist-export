@@ -42,6 +42,9 @@ final class Renderer {
 		$h  = '<!DOCTYPE html><html lang="' . esc_attr( I18n::text_lang( $this->opt['lang'] ) ) . '"><head><meta charset="utf-8">';
 		$h .= '<title>' . esc_html( $title ) . '</title><style>' . $this->css() . '</style></head><body class="' . ( $is_cat ? 'catalog style-' . esc_attr( $this->opt['style'] ) : 'table' . ( ( (int) $this->opt['col_size'] + (int) $this->opt['col_ean'] + (int) $this->opt['col_sku'] + (int) $this->opt['col_vat'] + (int) $this->opt['col_carton'] ) >= 2 ? ' cols-many' : '' ) ) . '">';
 
+		if ( $is_cat && 'vintage' === $this->opt['style'] ) {
+			$h .= '<div id="paper"><img src="' . esc_attr( BOMBORA_PLE_DIR . 'assets/pdf/paper.jpg' ) . '" alt=""></div>';
+		}
 		if ( $is_cat && ! empty( $this->opt['cover'] ) ) {
 			$h .= $this->cover( $title );
 		}
@@ -71,7 +74,7 @@ final class Renderer {
 		$a  = $this->s['accent'];
 		$at = $this->s['accent_text'];
 		$top = 'catalog' === $this->opt['type'] ? '24mm' : '12mm';
-		$first = ( 'catalog' === $this->opt['type'] && empty( $this->opt['cover'] ) ) ? '@page :first { margin-top: 12mm; }' : '';
+		$first = ( 'catalog' === $this->opt['type'] && empty( $this->opt['cover'] ) && 'vintage' !== $this->opt['style'] ) ? '@page :first { margin-top: 12mm; }' : '';
 		return '
 @page { margin: ' . $top . ' 11mm 17mm 11mm; }
 ' . $first . '
@@ -190,6 +193,41 @@ table.show .band table { width: 100%; border-collapse: collapse; }
 table.show .band td { padding: 0; vertical-align: bottom; color: ' . $at . '; }
 table.show .band .pexcl, table.show .band .pincl, table.show .band .l { color: ' . $at . '; }
 table.show .band .pexcl { font-size: 13pt; }
+
+
+/* Vintage – papír, produkty střídavě vlevo/vpravo, cenový štítek */
+#paper { position: fixed; top: -24mm; left: -11mm; width: 210mm; height: 297mm; z-index: -1; }
+#paper img { width: 210mm; height: 297mm; }
+body.style-vintage { color: #4a3a2c; }
+body.style-vintage .cover .ctitle, body.style-vintage .cover .cweb { color: #5a3d22; }
+.vcat { text-align: center; font-size: 13pt; font-weight: bold; color: #5a3d22; letter-spacing: 1.6pt; text-transform: uppercase; margin: 1mm 0 3mm; padding: 1.6mm 0; border-top: .8pt solid #a07c4e; border-bottom: .8pt solid #a07c4e; page-break-after: avoid; }
+table.vt { width: 100%; border-collapse: collapse; page-break-inside: avoid; margin-bottom: 2mm; }
+table.vt td { vertical-align: middle; padding: 0; }
+table.vt td.vimg { width: 34%; text-align: center; }
+table.vt td.vtxt { padding: 0 4mm; }
+table.vt.flip td.vtxt { padding: 0 4mm 0 2mm; }
+.vimgbox { position: relative; height: 58mm; text-align: center; }
+.vimgbox img.prod { width: 57mm; height: 57mm; margin-top: .5mm; }
+.vimgbox img.stamp { position: absolute; top: 1mm; left: 1mm; width: 21mm; height: 21mm; }
+.vimgbox .noimg { height: 57mm; line-height: 57mm; background: transparent; }
+.vtitle { padding: 1.2mm 3mm 1.2mm 4mm; border-left: 1.4pt solid #8a6a43; background-image: url(' . esc_attr( BOMBORA_PLE_DIR . 'assets/pdf/band-l.png' ) . '); background-repeat: no-repeat; background-position: left top; }
+.vname { font-size: 13pt; font-weight: bold; color: #3e2a1c; text-transform: uppercase; letter-spacing: .4pt; line-height: 1.15; }
+.vsub { font-size: 8.4pt; color: #5a4632; margin-top: .4mm; }
+.vbrand { font-size: 7pt; color: #8a6a43; text-transform: uppercase; letter-spacing: .8pt; font-weight: bold; margin-bottom: .6mm; }
+.vdesc { font-size: 8.1pt; line-height: 1.38; color: #4a3a2c; margin: 2mm 0 1.6mm 4mm; }
+.vrule { border-top: 1pt solid #8a6a43; width: 62%; margin: 0 0 1.6mm 4mm; }
+.vrule.full { width: auto; margin-right: 0; }
+.vparams { font-size: 8.2pt; line-height: 1.45; margin: 0 0 2mm 4mm; color: #4a3a2c; }
+.vparams b, .vfoot b { color: #3e2a1c; }
+table.vfoot { width: 100%; border-collapse: collapse; margin-left: 4mm; }
+table.vfoot td { vertical-align: middle; font-size: 8.2pt; line-height: 1.4; padding: 0; }
+table.vfoot td.r { text-align: right; }
+table.badge { border-collapse: separate; border-spacing: 0; margin-left: auto; }
+table.badge td { padding: .9mm 2.2mm; font-weight: bold; border: 1pt solid #a8834f; }
+table.badge td.cur { background: #b08d57; color: #fff8ea; font-size: 9pt; border-radius: 2mm 0 0 2mm; border-right: 0; }
+table.badge td.val { background: #f1e3c4; color: #5a3d22; font-size: 13.5pt; border-radius: 0 2mm 2mm 0; }
+.vvat { font-size: 7pt; color: #6b5640; margin-top: .8mm; text-align: right; }
+.voos { display: inline-block; font-size: 6.6pt; font-weight: bold; color: #a02020; border: .7pt solid #a02020; padding: .2mm 1.2mm; text-transform: uppercase; margin-left: 2mm; }
 
 /* Titulní strana */
 .cover { text-align: center; padding-top: 34mm; }
@@ -452,10 +490,16 @@ table.show .band .pexcl { font-size: 13pt; }
 		foreach ( $groups as $g ) {
 			$cls = 'group' . ( ! empty( $this->opt['cat_break'] ) ? ' break' : '' ) . ( $first ? ' first' : '' );
 			$h  .= '<div class="' . esc_attr( $cls ) . '">';
-			if ( '' !== $g['name'] ) {
+			if ( '' !== $g['name'] && 'vintage' === $style ) {
+				$h .= '<div class="vcat">' . esc_html( $g['name'] ) . '</div>';
+			} elseif ( '' !== $g['name'] ) {
 				$h .= '<div class="cat-title">' . esc_html( $g['name'] ) . ' <span class="cnt">(' . esc_html( sprintf( $this->t['products'], count( $g['items'] ) ) ) . ')</span></div>';
 			}
-			if ( 'list' === $style ) {
+			if ( 'vintage' === $style ) {
+				foreach ( $g['items'] as $i => $it ) {
+					$h .= $this->vintage_row( $it, 1 === $i % 2 );
+				}
+			} elseif ( 'list' === $style ) {
 				foreach ( $g['items'] as $it ) {
 					$h .= $this->list_row( $it );
 				}
@@ -547,6 +591,85 @@ table.show .band .pexcl { font-size: 13pt; }
 		$h .= $this->params_html( $it );
 		$h .= '<div class="prices">' . $this->prices_html( $it ) . '</div>';
 		return $h;
+	}
+
+	/**
+	 * Styl Vintage: foto s razítkem a text, střídavě vlevo a vpravo.
+	 *
+	 * @param array<string,mixed> $it   Položka.
+	 * @param bool                $flip Foto vpravo.
+	 */
+	private function vintage_row( array $it, bool $flip ): string {
+		$t    = $this->t;
+		$lang = $this->opt['lang'];
+
+		// Název: první část názvu (vč. značky) velkým písmem, zbytek jako podtitul.
+		$full  = '' !== $it['brand'] ? trim( $it['brand'] . ' ' . $it['name'] ) : $it['title'];
+		$parts = preg_split( '/\s+[–—-]\s+/u', $full );
+		$main  = is_array( $parts ) ? (string) array_shift( $parts ) : $full;
+		$sub   = is_array( $parts ) ? implode( ' – ', $parts ) : '';
+		if ( '' !== $it['brand'] && 0 === mb_stripos( $main, $it['brand'] . ' ' ) ) {
+			$brand = $it['brand'];
+			$main  = trim( mb_substr( $main, mb_strlen( $brand ) ) );
+		} else {
+			$brand = '';
+		}
+
+		$path = Images::prepared( (int) $it['image_id'], 520, false, true );
+		$img  = '<div class="vimgbox">';
+		if ( ! empty( $this->opt['stamp'] ) && ! empty( $it['georgia'] ) ) {
+			$img .= '<img class="stamp" src="' . esc_attr( BOMBORA_PLE_DIR . 'assets/pdf/stamp-georgia.png' ) . '" alt="">';
+		}
+		$img .= $path ? '<img class="prod" src="' . esc_attr( $path ) . '" alt="">' : '<div class="noimg">–</div>';
+		$img .= '</div>';
+
+		$txt  = '<div class="vtitle">';
+		if ( '' !== $brand ) {
+			$txt .= '<div class="vbrand">' . esc_html( $brand ) . '</div>';
+		}
+		$txt .= '<div class="vname">' . esc_html( $main ) . '</div>';
+		if ( '' !== $sub ) {
+			$txt .= '<div class="vsub">' . esc_html( $sub ) . '</div>';
+		}
+		$txt .= '</div>';
+		if ( '' !== $it['desc'] ) {
+			$txt .= '<div class="vdesc">' . esc_html( Data::excerpt( $it['desc'], 190 ) ) . '</div>';
+		}
+		$params = (array) $it['params'];
+		if ( ! empty( $this->opt['col_ean'] ) && '' !== $it['ean'] ) {
+			$params[] = array( $t['ean'], $it['ean'] );
+		}
+		if ( ! empty( $this->opt['col_sku'] ) && '' !== $it['sku'] ) {
+			$params[] = array( $t['sku'], $it['sku'] );
+		}
+		if ( $params ) {
+			$txt .= '<div class="vrule"></div><div class="vparams">';
+			$rows = array();
+			foreach ( $params as $p ) {
+				$rows[] = '<b>' . esc_html( $p[0] ) . '</b> ' . esc_html( $p[1] );
+			}
+			$txt .= implode( '<br>', $rows ) . '</div>';
+		}
+		$txt .= '<div class="vrule full"></div>';
+
+		$left = array();
+		if ( '' !== $it['size'] ) {
+			$is_w   = (bool) preg_match( '/\d\s*(g|kg)\b/iu', $it['size'] );
+			$left[] = '<b>' . esc_html( $is_w ? $t['weight'] : $t['volume'] ) . '</b> ' . esc_html( $it['size'] );
+		}
+		$left[] = '<b>' . esc_html( $t['carton_long'] ) . '</b> ' . esc_html( $this->carton_text( (int) $it['carton'] ) )
+			. ( $it['in_stock'] ? '' : '<span class="voos">' . esc_html( $t['out_of_stock'] ) . '</span>' );
+
+		$badge  = '<table class="badge"><tr><td class="cur">' . esc_html( $this->opt['currency'] ) . '</td><td class="val">' . esc_html( I18n::number( (float) $it['excl'], $lang ) ) . '</td></tr></table>';
+		$badge .= '<div class="vvat">' . esc_html( $t['excl_s'] ) . ' · ' . esc_html( $t['incl_s'] ) . ' ' . $this->money( (float) $it['incl'] ) . '</div>';
+		if ( ! empty( $this->opt['col_carton'] ) && $it['carton'] > 0 ) {
+			$badge .= '<div class="vvat">' . esc_html( $t['per_carton'] ) . ': ' . $this->money( (float) $it['excl'] * (int) $it['carton'] ) . '</div>';
+		}
+		$txt .= '<table class="vfoot"><tr><td>' . implode( '<br>', $left ) . '</td><td class="r">' . $badge . '</td></tr></table>';
+
+		$img_td = '<td class="vimg">' . $img . '</td>';
+		$txt_td = '<td class="vtxt">' . $txt . '</td>';
+		return '<table class="vt' . ( $flip ? ' flip' : '' ) . '"><tr>' . ( $flip ? $txt_td . $img_td : $img_td . $txt_td ) . '</tr></table>';
 	}
 
 	/**

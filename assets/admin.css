@@ -8,7 +8,7 @@
 .bple .bple-choice:has(input:checked){border-color:#2271b1;box-shadow:0 0 0 1px #2271b1;background:#f6f9fc}
 .bple .bple-choice span{display:flex;flex-direction:column;gap:2px}
 .bple .bple-choice em,.bple .bple-style em{font-style:normal;color:#646970;font-size:12px}
-.bple .bple-styles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.bple .bple-styles{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
 .bple .bple-styles h3,.bple .bple-styles p{grid-column:1/-1}
 .bple .bple-style{display:flex;flex-direction:column;gap:4px;border:1px solid #dcdcde;border-radius:6px;padding:10px;cursor:pointer;text-align:center}
 .bple .bple-style input{display:none}
@@ -36,3 +36,8 @@
 .bple .bple-missing{columns:2;max-width:900px}
 .bple [data-show-for].is-hidden{display:none!important}
 .bple .bple-ft td label{display:inline-block;white-space:nowrap;margin:0 14px 6px 0}
+
+.bple .bple-thumb-vintage{grid-template-columns:1fr;background:#ecdcb8;padding:3px;border-radius:2px}
+.bple .bple-thumb-vintage i:nth-child(n+4){display:none}
+.bple .bple-thumb-vintage i{background:linear-gradient(90deg,#7b1e2b 0 14%,transparent 14% 30%,#d4b98a 30% 100%)}
+.bple .bple-thumb-vintage i:nth-child(2){background:linear-gradient(90deg,#d4b98a 0 70%,transparent 70% 86%,#7b1e2b 86%)}

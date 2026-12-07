@@ -78,6 +78,8 @@ final class I18n {
 				'vat'           => 'DPH',
 				'sku'           => 'Kód',
 				'size'          => 'Objem / hm.',
+				'volume'        => 'Objem',
+				'weight'        => 'Hmotnost',
 				'ean'           => 'EAN',
 				'out_of_stock'  => 'Není skladem',
 				'ico'           => 'IČO',
@@ -112,6 +114,8 @@ final class I18n {
 				'vat'           => 'VAT',
 				'sku'           => 'Code',
 				'size'          => 'Size',
+				'volume'        => 'Volume',
+				'weight'        => 'Weight',
 				'ean'           => 'EAN',
 				'out_of_stock'  => 'Out of stock',
 				'ico'           => 'Company ID',
@@ -143,6 +147,11 @@ final class I18n {
 			return $cs ? $num . "\u{00A0}€" : '€' . $num;
 		}
 		return $cs ? $num . "\u{00A0}Kč" : 'CZK' . "\u{00A0}" . $num;
+	}
+
+	/** Číslo bez měny: „1 234,00“ (CS) / „1,234.00“ (EN). */
+	public static function number( float $v, string $lang ): string {
+		return 'cs' === self::text_lang( $lang ) ? number_format( $v, 2, ',', "\u{00A0}" ) : number_format( $v, 2, '.', ',' );
 	}
 
 	public static function date( string $ymd, string $lang ): string {

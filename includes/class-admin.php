@@ -147,6 +147,7 @@ final class Admin {
 							'grid'     => array( 'Mřížka', '3 produkty vedle sebe, kompaktní karty' ),
 							'list'     => array( 'Řádky', '1 produkt na řádek, delší popis, cena vpravo' ),
 							'showcase' => array( 'Prezentace', '2 produkty vedle sebe, velké foto, barevný cenový pruh' ),
+							'vintage'  => array( 'Vintage', 'Papírové pozadí, střídavě vlevo/vpravo, cenový štítek' ),
 						);
 						foreach ( $styles as $k => $st ) {
 							printf(
@@ -160,7 +161,8 @@ final class Admin {
 						?>
 						<p>
 							<label><input type="checkbox" name="cover" value="1" <?php checked( 1, (int) $o['cover'] ); ?>> Titulní strana (logo, kontakty, web)</label><br>
-							<label><input type="checkbox" name="cat_break" value="1" <?php checked( 1, (int) $o['cat_break'] ); ?>> Každá kategorie na nové straně</label>
+							<label><input type="checkbox" name="cat_break" value="1" <?php checked( 1, (int) $o['cat_break'] ); ?>> Každá kategorie na nové straně</label><br>
+							<label><input type="checkbox" name="stamp" value="1" <?php checked( 1, (int) $o['stamp'] ); ?>> Razítko „Made in Georgia“ (styl Vintage, jen u produktů z Gruzie)</label>
 						</p>
 					</div>
 				</div>

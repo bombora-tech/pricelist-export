@@ -146,6 +146,7 @@ final class Settings {
 			'col_carton' => 0,
 			'cover'      => 1,
 			'cat_break'  => 0,
+			'stamp'      => 1,
 			'valid_from' => wp_date( 'Y-m-d' ),
 		);
 	}
@@ -161,14 +162,14 @@ final class Settings {
 		$out = array();
 
 		$out['type']     = ( isset( $in['type'] ) && 'catalog' === $in['type'] ) ? 'catalog' : 'table';
-		$out['style']    = ( isset( $in['style'] ) && in_array( $in['style'], array( 'grid', 'list', 'showcase' ), true ) ) ? $in['style'] : $d['style'];
+		$out['style']    = ( isset( $in['style'] ) && in_array( $in['style'], array( 'grid', 'list', 'showcase', 'vintage' ), true ) ) ? $in['style'] : $d['style'];
 		$langs           = array_keys( I18n::languages() );
 		$out['lang']     = ( isset( $in['lang'] ) && in_array( $in['lang'], $langs, true ) ) ? $in['lang'] : $d['lang'];
 		$out['currency'] = ( isset( $in['currency'] ) && 'EUR' === $in['currency'] ) ? 'EUR' : 'CZK';
 		$out['stock']    = ( isset( $in['stock'] ) && 'all' === $in['stock'] ) ? 'all' : 'instock';
 		$out['cats']     = ( isset( $in['cats'] ) && is_array( $in['cats'] ) ) ? array_values( array_filter( array_map( 'absint', $in['cats'] ) ) ) : array();
 		$out['sort']     = ( isset( $in['sort'] ) && in_array( $in['sort'], array( 'brand', 'name', 'menu' ), true ) ) ? $in['sort'] : $d['sort'];
-		foreach ( array( 'group', 'col_size', 'col_sku', 'col_ean', 'col_vat', 'col_carton', 'cover', 'cat_break' ) as $k ) {
+		foreach ( array( 'group', 'col_size', 'col_sku', 'col_ean', 'col_vat', 'col_carton', 'cover', 'cat_break', 'stamp' ) as $k ) {
 			$out[ $k ] = empty( $in[ $k ] ) ? 0 : 1;
 		}
 		$date              = isset( $in['valid_from'] ) ? (string) $in['valid_from'] : '';

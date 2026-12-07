@@ -37,7 +37,7 @@ final class Images {
 	 * @param int  $size          Delší strana v px.
 	 * @param bool $keep_alpha    Logo: zachovat průhlednost (PNG).
 	 */
-	public static function prepared( int $attachment_id, int $size = 400, bool $keep_alpha = false ): string {
+	public static function prepared( int $attachment_id, int $size = 400, bool $keep_alpha = false, bool $knockout = false ): string {
 		if ( $attachment_id <= 0 ) {
 			return '';
 		}
@@ -51,8 +51,8 @@ final class Images {
 		}
 
 		self::ensure_dirs();
-		$ext  = $keep_alpha ? 'png' : 'jpg';
-		$dest = self::base_dir() . '/img/' . $attachment_id . '-' . $size . '-' . (int) filemtime( $src ) . '.' . $ext;
+		$ext  = ( $keep_alpha || $knockout ) ? 'png' : 'jpg';
+		$dest = self::base_dir() . '/img/' . $attachment_id . '-' . $size . ( $knockout ? '-ko' : '' ) . '-' . (int) filemtime( $src ) . '.' . $ext;
 		if ( is_readable( $dest ) ) {
 			return $dest;
 		}
@@ -67,6 +67,15 @@ final class Images {
 		}
 		if ( ! $keep_alpha && method_exists( $editor, 'set_quality' ) ) {
 			$editor->set_quality( 82 );
+		}
+
+		if ( $knockout ) {
+			$saved = $editor->save( $dest, 'image/png' );
+			if ( ! is_wp_error( $saved ) && is_readable( $dest ) ) {
+				self::knockout_white( $dest );
+				return $dest;
+			}
+			return '';
 		}
 
 		// Průhlednost → bílé pozadí (JPEG). GD i Imagick editor.
@@ -125,6 +134,77 @@ final class Images {
 			}
 		}
 		return $editor->save( $dest, 'image/jpeg' );
+	}
+
+	/**
+	 * Bílé pozadí fotky (spojené s okrajem obrázku) → průhledné, s měkkým přechodem.
+	 * Pro styl Vintage, kde jsou produkty na papírovém pozadí.
+	 */
+	private static function knockout_white( string $file ): void {
+		if ( ! function_exists( 'imagecreatefrompng' ) ) {
+			return;
+		}
+		$im = @imagecreatefrompng( $file ); // phpcs:ignore
+		if ( ! $im ) {
+			return;
+		}
+		if ( ! imageistruecolor( $im ) ) {
+			imagepalettetotruecolor( $im );
+		}
+		imagealphablending( $im, false );
+		imagesavealpha( $im, true );
+		$w = imagesx( $im );
+		$h = imagesy( $im );
+
+		// Vzdálenost od bílé: 0 = bílá. Do 18 průhledné, do 40 poloprůhledné (hrana).
+		$dist = static function ( int $c ): int {
+			$r = ( $c >> 16 ) & 255;
+			$g = ( $c >> 8 ) & 255;
+			$b = $c & 255;
+			return max( 255 - $r, 255 - $g, 255 - $b );
+		};
+		$seen  = array();
+		$queue = array();
+		for ( $x = 0; $x < $w; $x++ ) {
+			$queue[] = array( $x, 0 );
+			$queue[] = array( $x, $h - 1 );
+		}
+		for ( $y = 0; $y < $h; $y++ ) {
+			$queue[] = array( 0, $y );
+			$queue[] = array( $w - 1, $y );
+		}
+		while ( $queue ) {
+			list( $x, $y ) = array_pop( $queue );
+			$k             = $y * $w + $x;
+			if ( isset( $seen[ $k ] ) ) {
+				continue;
+			}
+			$seen[ $k ] = true;
+			$c          = imagecolorat( $im, $x, $y );
+			$d          = $dist( $c );
+			if ( $d > 40 ) {
+				continue;
+			}
+			$alpha = $d <= 18 ? 127 : (int) round( 127 * ( 40 - $d ) / 22 );
+			imagesetpixel( $im, $x, $y, imagecolorallocatealpha( $im, ( $c >> 16 ) & 255, ( $c >> 8 ) & 255, $c & 255, $alpha ) );
+			if ( $d > 18 ) {
+				continue; // Hrana – dál nepokračovat.
+			}
+			if ( $x > 0 ) {
+				$queue[] = array( $x - 1, $y );
+			}
+			if ( $x < $w - 1 ) {
+				$queue[] = array( $x + 1, $y );
+			}
+			if ( $y > 0 ) {
+				$queue[] = array( $x, $y - 1 );
+			}
+			if ( $y < $h - 1 ) {
+				$queue[] = array( $x, $y + 1 );
+			}
+		}
+		imagepng( $im, $file, 6 );
+		imagedestroy( $im );
 	}
 
 	/** Smazání dočasných souborů dompdf a mezipaměti obrázků. */
