@@ -2,6 +2,11 @@
 
 Formát podle [Keep a Changelog](https://keepachangelog.com/cs/), verze podle [SemVer](https://semver.org/lang/cs/).
 
+## [1.8.1] - 2026-12-08
+
+### Přidáno
+- Řazení „Značka, pak cena od nejnižší“: produkty stejné značky pohromadě (značky abecedně), uvnitř značky od nejlevnějšího.
+
 ## [1.8.0] - 2026-12-08
 
 ### Přidáno

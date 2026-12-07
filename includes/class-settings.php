@@ -249,7 +249,7 @@ final class Settings {
 		$out['cats']     = ( isset( $in['cats'] ) && is_array( $in['cats'] ) ) ? array_values( array_filter( array_map( 'absint', $in['cats'] ) ) ) : array();
 		$out['cat_prio']  = ! empty( $in['cat_prio_set'] ) ? array_values( array_filter( array_map( 'absint', (array) ( $in['cat_prio'] ?? array() ) ) ) ) : null;
 		$out['cat_order'] = ( isset( $in['cat_order'] ) && is_array( $in['cat_order'] ) ) ? array_values( array_filter( array_map( 'absint', $in['cat_order'] ) ) ) : array();
-		$out['sort']     = ( isset( $in['sort'] ) && in_array( $in['sort'], array( 'brand', 'name', 'menu', 'price_asc', 'price_desc' ), true ) ) ? $in['sort'] : $d['sort'];
+		$out['sort']     = ( isset( $in['sort'] ) && in_array( $in['sort'], array( 'brand', 'brand_price', 'name', 'menu', 'price_asc', 'price_desc' ), true ) ) ? $in['sort'] : $d['sort'];
 		foreach ( array( 'group', 'col_size', 'col_sku', 'col_ean', 'col_vat', 'col_carton', 'cover', 'cat_break', 'stamp', 'show_desc', 'wine_marks', 'bestseller', 'show_params' ) as $k ) {
 			$out[ $k ] = empty( $in[ $k ] ) ? 0 : 1;
 		}

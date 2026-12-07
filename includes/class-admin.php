@@ -217,6 +217,7 @@ final class Admin {
 						<tr><th>Řazení</th><td>
 							<select name="sort">
 								<option value="brand" <?php selected( 'brand', $o['sort'] ); ?>>Značka, pak název</option>
+								<option value="brand_price" <?php selected( 'brand_price', $o['sort'] ); ?>>Značka, pak cena od nejnižší</option>
 								<option value="name" <?php selected( 'name', $o['sort'] ); ?>>Název</option>
 								<option value="menu" <?php selected( 'menu', $o['sort'] ); ?>>Pořadí z e-shopu</option>
 								<option value="price_asc" <?php selected( 'price_asc', $o['sort'] ); ?>>Cena od nejnižší</option>

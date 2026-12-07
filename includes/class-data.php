@@ -141,6 +141,19 @@ final class Data {
 		usort(
 			$items,
 			static function ( $a, $b ) use ( $mode ) {
+				if ( 'brand_price' === $mode ) {
+					$ea = '' === $a['brand'];
+					$eb = '' === $b['brand'];
+					if ( $ea !== $eb ) {
+						return $ea ? 1 : -1;
+					}
+					$c = strnatcmp( self::collate( $a['brand'] ), self::collate( $b['brand'] ) );
+					if ( 0 !== $c ) {
+						return $c;
+					}
+					$c = $a['excl'] <=> $b['excl'];
+					return 0 !== $c ? $c : strnatcmp( self::collate( $a['name'] ), self::collate( $b['name'] ) );
+				}
 				if ( 'price_asc' === $mode || 'price_desc' === $mode ) {
 					$c = $a['excl'] <=> $b['excl'];
 					if ( 0 !== $c ) {
