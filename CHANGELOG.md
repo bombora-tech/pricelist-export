@@ -2,6 +2,11 @@
 
 Formát podle [Keep a Changelog](https://keepachangelog.com/cs/), verze podle [SemVer](https://semver.org/lang/cs/).
 
+## [1.5.1] - 2026-12-07
+
+### Opraveno
+- Export → Kategorie: zobrazovaly se jen kategorie s uloženým pořadím (často jen „Uncategorized“). Teď se zobrazí všechny, seřazené podle pořadí z WooCommerce a názvu.
+
 ## [1.5.0] - 2026-12-07
 
 ### Přidáno

@@ -247,16 +247,21 @@ final class Admin {
 			do_action( 'wpml_switch_language', I18n::default_lang() );
 			$switched = true;
 		}
+		// Bez meta_key: dotaz s meta_key vrací jen kategorie, které mají uložené pořadí.
 		$terms = get_terms(
 			array(
 				'taxonomy'   => 'product_cat',
 				'hide_empty' => false,
-				'orderby'    => 'meta_value_num',
-				'meta_key'   => 'order', // phpcs:ignore WordPress.DB.SlowDBQuery
+				'orderby'    => 'name',
 			)
 		);
-		if ( is_wp_error( $terms ) || ! $terms ) {
-			$terms = get_terms( array( 'taxonomy' => 'product_cat', 'hide_empty' => false ) );
+		if ( is_array( $terms ) ) {
+			usort(
+				$terms,
+				static function ( $a, $b ) {
+					return array( (int) get_term_meta( $a->term_id, 'order', true ), $a->name ) <=> array( (int) get_term_meta( $b->term_id, 'order', true ), $b->name );
+				}
+			);
 		}
 		if ( $switched ) {
 			do_action( 'wpml_switch_language', $prev );
