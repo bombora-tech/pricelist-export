@@ -2,6 +2,11 @@
 
 Formát podle [Keep a Changelog](https://keepachangelog.com/cs/), verze podle [SemVer](https://semver.org/lang/cs/).
 
+## [1.8.2] - 2026-12-08
+
+### Změněno
+- Řazení „Cena od nejnižší, značky pohromadě“: značky se řadí podle svého nejlevnějšího produktu (ne abecedně), uvnitř značky od nejlevnějšího. Např. pivo Kazbegi 30,50 Kč před Kayaki 34 Kč.
+
 ## [1.8.1] - 2026-12-08
 
 ### Přidáno

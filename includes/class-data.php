@@ -138,18 +138,22 @@ final class Data {
 	 */
 	private function sort( array &$items ): void {
 		$mode = $this->opt['sort'];
+		// Nejnižší cena každé značky (pro řazení „značka, pak cena“).
+		$min = array();
+		foreach ( $items as $it ) {
+			$k         = self::collate( '' !== $it['brand'] ? $it['brand'] : $it['title'] );
+			$min[ $k ] = isset( $min[ $k ] ) ? min( $min[ $k ], (float) $it['excl'] ) : (float) $it['excl'];
+		}
 		usort(
 			$items,
-			static function ( $a, $b ) use ( $mode ) {
+			static function ( $a, $b ) use ( $mode, $min ) {
 				if ( 'brand_price' === $mode ) {
-					$ea = '' === $a['brand'];
-					$eb = '' === $b['brand'];
-					if ( $ea !== $eb ) {
-						return $ea ? 1 : -1;
-					}
-					$c = strnatcmp( self::collate( $a['brand'] ), self::collate( $b['brand'] ) );
-					if ( 0 !== $c ) {
-						return $c;
+					// Značky podle svého nejlevnějšího produktu, produkty značky pohromadě.
+					$ka = self::collate( '' !== $a['brand'] ? $a['brand'] : $a['title'] );
+					$kb = self::collate( '' !== $b['brand'] ? $b['brand'] : $b['title'] );
+					if ( $ka !== $kb ) {
+						$c = $min[ $ka ] <=> $min[ $kb ];
+						return 0 !== $c ? $c : strnatcmp( $ka, $kb );
 					}
 					$c = $a['excl'] <=> $b['excl'];
 					return 0 !== $c ? $c : strnatcmp( self::collate( $a['name'] ), self::collate( $b['name'] ) );
