@@ -656,7 +656,7 @@ body.style-vintage .doc-title { color: #3e2a1c; }
 	private function params_html( array $it, bool $long = false ): string {
 		$p = array();
 		if ( ! empty( $this->opt['col_size'] ) && '' !== $it['size'] ) {
-			$p[] = '<b>' . esc_html( $it['size'] ) . '</b>';
+			$p[] = esc_html( $this->size_label( (string) $it['size'] ) ) . ': <b>' . esc_html( $it['size'] ) . '</b>';
 		}
 		$p[] = esc_html( $this->t['carton_long'] ) . ': <b>' . esc_html( $this->carton_text( (int) $it['carton'] ) ) . '</b>';
 		if ( $long && ! empty( $this->opt['col_ean'] ) && '' !== $it['ean'] ) {
@@ -669,6 +669,11 @@ body.style-vintage .doc-title { color: #3e2a1c; }
 			$p[] = '<span class="oos">' . esc_html( $this->t['out_of_stock'] ) . '</span>';
 		}
 		return $this->attrs_html( $it, $long ) . '<div class="params">' . implode( ' &nbsp;·&nbsp; ', $p ) . '</div>';
+	}
+
+	/** „Objem“ u litrů, „Hmotnost“ u gramů a kilogramů. */
+	private function size_label( string $size ): string {
+		return preg_match( '/\d\s*(g|kg)\b/iu', $size ) ? $this->t['weight'] : $this->t['volume'];
 	}
 
 	/**
@@ -780,7 +785,7 @@ body.style-vintage .doc-title { color: #3e2a1c; }
 
 		$chips = '';
 		if ( '' !== $it['size'] ) {
-			$chips .= '<span class="chip">' . esc_html( $it['size'] ) . '</span>';
+			$chips .= '<span class="chip">' . esc_html( $this->size_label( (string) $it['size'] ) . ' ' . $it['size'] ) . '</span>';
 		}
 		$chips .= '<span class="chip">' . esc_html( $this->carton_text( (int) $it['carton'] ) . ' / ' . $t['carton_unit'] ) . '</span>';
 		if ( ! $it['in_stock'] ) {

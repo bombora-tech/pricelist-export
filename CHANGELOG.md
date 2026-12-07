@@ -2,6 +2,11 @@
 
 Formát podle [Keep a Changelog](https://keepachangelog.com/cs/), verze podle [SemVer](https://semver.org/lang/cs/).
 
+## [1.7.1] - 2026-12-08
+
+### Změněno
+- U objemu / hmotnosti v katalogu je popisek: „Objem: 0,75 l“, „Hmotnost: 545 g“ (anglicky Volume / Weight), i ve štítcích stylu Vintage.
+
 ## [1.7.0] - 2026-12-08
 
 ### Přidáno
