@@ -27,6 +27,23 @@ final class Exporter {
 		$opt = Settings::sanitize_export( wp_unslash( $_POST ) ); // phpcs:ignore WordPress.Security.NonceVerification
 		update_user_meta( get_current_user_id(), Settings::USER_META, $opt );
 
+		// Jen uložit nastavení (bez exportu): výchozí pro web, nebo pojmenovaná šablona.
+		if ( ! empty( $_POST['save'] ) || ! empty( $_POST['save_preset'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
+			$args = array( 'ple-msg' => 'saved' );
+			if ( ! empty( $_POST['save_preset'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
+				$name = isset( $_POST['preset_name'] ) ? sanitize_text_field( wp_unslash( $_POST['preset_name'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
+				if ( '' === $name ) {
+					$name = wp_date( 'j. n. Y H:i' );
+				}
+				$slug = Settings::save_preset( $name, $opt );
+				$args = array( 'ple-msg' => 'preset', 'preset' => $slug );
+			} else {
+				update_option( Settings::SAVED_OPT, $opt, false );
+			}
+			wp_safe_redirect( add_query_arg( $args, admin_url( 'admin.php?page=bombora-pricelist' ) ) );
+			exit;
+		}
+
 		$preview = ! empty( $_POST['preview'] ); // phpcs:ignore WordPress.Security.NonceVerification
 
 		if ( function_exists( 'set_time_limit' ) ) {

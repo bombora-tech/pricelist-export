@@ -2,6 +2,12 @@
 
 Formát podle [Keep a Changelog](https://keepachangelog.com/cs/), verze podle [SemVer](https://semver.org/lang/cs/).
 
+## [1.7.0] - 2026-12-08
+
+### Přidáno
+- Export → **Uložit nastavení**: „Uložit jako výchozí“ uloží celý formulář (typ, styl, jazyk, měnu, sklad, vybrané kategorie a jejich pořadí, volby) bez exportu; příště se předvyplní.
+- **Šablony exportu**: uložení pod názvem (např. „Ceník vína CZK“, „Katalog EN EUR“), načtení jedním klikem, smazání.
+
 ## [1.6.0] - 2026-12-07
 
 ### Přidáno

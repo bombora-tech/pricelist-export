@@ -13,6 +13,59 @@ final class Settings {
 
 	public const OPT       = 'bombora_ple_settings';
 	public const USER_META = 'bombora_ple_last_export';
+	public const SAVED_OPT = 'bombora_ple_export_saved';
+	public const PRESETS   = 'bombora_ple_presets';
+
+	/**
+	 * Pojmenované šablony exportu: slug => [name, opt].
+	 *
+	 * @return array<string,array{name:string,opt:array<string,mixed>}>
+	 */
+	public static function presets(): array {
+		$p = get_option( self::PRESETS, array() );
+		return is_array( $p ) ? $p : array();
+	}
+
+	/**
+	 * @param array<string,mixed> $opt Volby exportu.
+	 */
+	public static function save_preset( string $name, array $opt ): string {
+		$all          = self::presets();
+		$slug         = sanitize_title( $name );
+		$slug         = '' !== $slug ? $slug : 'sablona-' . time();
+		$all[ $slug ] = array(
+			'name' => $name,
+			'opt'  => $opt,
+		);
+		update_option( self::PRESETS, $all, false );
+		return $slug;
+	}
+
+	public static function delete_preset( string $slug ): void {
+		$all = self::presets();
+		unset( $all[ $slug ] );
+		update_option( self::PRESETS, $all, false );
+	}
+
+	/**
+	 * Volby pro formulář: šablona z URL → poslední volby uživatele → uložené výchozí webu → výchozí.
+	 *
+	 * @return array<string,mixed>
+	 */
+	public static function form_options( string $preset = '' ): array {
+		$o = null;
+		if ( '' !== $preset ) {
+			$all = self::presets();
+			$o   = $all[ $preset ]['opt'] ?? null;
+		}
+		if ( ! is_array( $o ) ) {
+			$o = get_user_meta( get_current_user_id(), self::USER_META, true );
+		}
+		if ( ! is_array( $o ) || ! $o ) {
+			$o = get_option( self::SAVED_OPT, array() );
+		}
+		return wp_parse_args( is_array( $o ) ? $o : array(), self::export_defaults() );
+	}
 
 	/**
 	 * Výchozí hodnoty. Adresa a e-mail se předvyplní z nastavení WooCommerce, web z adresy webu.

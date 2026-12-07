@@ -48,3 +48,10 @@
 .bple .bple-handle{cursor:move;color:#8c8f94}
 .bple .bple-path{color:#8c8f94}
 .bple .bple-ph{height:28px;background:#f6f9fc;border:1px dashed #2271b1}
+
+.bple .bple-presets{margin-top:16px}
+.bple .bple-preset-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:6px 0}
+.bple .bple-preset{display:inline-flex;align-items:center;gap:4px;background:#f0f6fc;border:1px solid #c5d9ed;border-radius:14px;padding:2px 10px}
+.bple .bple-preset.is-active{background:#2271b1;border-color:#2271b1}
+.bple .bple-preset.is-active a{color:#fff}
+.bple .bple-del{text-decoration:none;color:#b32d2e;font-weight:600}

@@ -14,12 +14,14 @@ final class Admin {
 	public const PAGE  = 'bombora-pricelist';
 	public const GROUP = 'bombora_ple';
 	public const PURGE = 'bombora_ple_purge';
+	public const DEL_PRESET = 'bombora_ple_del_preset';
 
 	public static function init(): void {
 		add_action( 'admin_menu', array( __CLASS__, 'menu' ), 99 );
 		add_action( 'admin_init', array( __CLASS__, 'register' ) );
 		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'assets' ) );
 		add_action( 'admin_post_' . self::PURGE, array( __CLASS__, 'purge' ) );
+		add_action( 'admin_post_' . self::DEL_PRESET, array( __CLASS__, 'del_preset' ) );
 		add_filter( 'option_page_capability_' . self::GROUP, array( __CLASS__, 'cap' ) );
 		add_filter( 'plugin_action_links_' . plugin_basename( BOMBORA_PLE_FILE ), array( __CLASS__, 'links' ) );
 	}
@@ -71,6 +73,16 @@ final class Admin {
 		wp_enqueue_script( 'bombora-ple-admin', BOMBORA_PLE_URL . 'assets/admin.js', array( 'jquery', 'jquery-ui-sortable' ), BOMBORA_PLE_VERSION, true );
 	}
 
+	public static function del_preset(): void {
+		if ( ! current_user_can( Exporter::CAP ) ) {
+			wp_die( '', 403 );
+		}
+		check_admin_referer( self::DEL_PRESET );
+		Settings::delete_preset( isset( $_GET['preset'] ) ? sanitize_title( wp_unslash( $_GET['preset'] ) ) : '' );
+		wp_safe_redirect( add_query_arg( 'ple-msg', 'deleted', self::url() ) );
+		exit;
+	}
+
 	public static function purge(): void {
 		if ( ! current_user_can( Exporter::CAP ) ) {
 			wp_die( '', 403 );
@@ -98,6 +110,15 @@ final class Admin {
 		if ( isset( $_GET['ple-msg'] ) && 'purged' === $_GET['ple-msg'] ) { // phpcs:ignore WordPress.Security.NonceVerification
 			echo '<div class="notice notice-success is-dismissible"><p>Mezipaměť obrázků byla smazána.</p></div>';
 		}
+		$msg  = isset( $_GET['ple-msg'] ) ? sanitize_key( wp_unslash( $_GET['ple-msg'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
+		$msgs = array(
+			'saved'   => 'Nastavení exportu uloženo – příště se předvyplní.',
+			'preset'  => 'Šablona uložena a načtena.',
+			'deleted' => 'Šablona smazána.',
+		);
+		if ( isset( $msgs[ $msg ] ) ) {
+			echo '<div class="notice notice-success is-dismissible"><p>' . esc_html( $msgs[ $msg ] ) . '</p></div>';
+		}
 		if ( isset( $_GET['settings-updated'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
 			echo '<div class="notice notice-success is-dismissible"><p>Nastavení uloženo.</p></div>';
 		}
@@ -120,8 +141,9 @@ final class Admin {
 	/* ------------------------------------------------------------------ */
 
 	private static function tab_export(): void {
-		$o = get_user_meta( get_current_user_id(), Settings::USER_META, true );
-		$o = wp_parse_args( is_array( $o ) ? $o : array(), Settings::export_defaults() );
+		$preset = isset( $_GET['preset'] ) ? sanitize_title( wp_unslash( $_GET['preset'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
+		$o      = Settings::form_options( $preset );
+		$presets = Settings::presets();
 		// Datum platnosti vždy dnešní, pokud uživatel nezadá jiné.
 		$o['valid_from'] = wp_date( 'Y-m-d' );
 
@@ -220,6 +242,28 @@ final class Admin {
 					<p><a href="#" class="bple-all">Vybrat vše</a> · <a href="#" class="bple-none">Zrušit výběr</a> · <a href="#" class="bple-reset-order">Výchozí pořadí</a></p>
 					<ul class="bple-catlist bple-sortable"><?php self::cat_sortable( (array) $o['cats'], (array) $o['cat_order'] ); ?></ul>
 				</div>
+			</div>
+
+			<div class="bple-card bple-presets">
+				<h2>Uložit nastavení</h2>
+				<p class="bple-preset-row">
+					<button type="submit" class="button" name="save" value="1"><span class="dashicons dashicons-saved" style="margin-top:4px"></span> Uložit jako výchozí</button>
+					<span class="description">Typ, styl, jazyk, měna, sklad, vybrané kategorie a jejich pořadí, volby – předvyplní se příště.</span>
+				</p>
+				<p class="bple-preset-row">
+					<input type="text" name="preset_name" class="regular-text" placeholder="Název šablony, např. Ceník vína CZK">
+					<button type="submit" class="button" name="save_preset" value="1">Uložit jako šablonu</button>
+				</p>
+				<?php if ( $presets ) : ?>
+					<p class="bple-preset-row"><strong>Šablony:</strong>
+						<?php foreach ( $presets as $slug => $pr ) : ?>
+							<span class="bple-preset<?php echo $slug === $preset ? ' is-active' : ''; ?>">
+								<a href="<?php echo esc_url( add_query_arg( 'preset', $slug, self::url() ) ); ?>"><?php echo esc_html( $pr['name'] ); ?></a>
+								<a href="<?php echo esc_url( wp_nonce_url( add_query_arg( array( 'action' => self::DEL_PRESET, 'preset' => $slug ), admin_url( 'admin-post.php' ) ), self::DEL_PRESET ) ); ?>" class="bple-del" title="Smazat šablonu" onclick="return confirm('Smazat šablonu?');">×</a>
+							</span>
+						<?php endforeach; ?>
+					</p>
+				<?php endif; ?>
 			</div>
 
 			<p class="bple-actions">
