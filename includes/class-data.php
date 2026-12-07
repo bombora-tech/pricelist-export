@@ -337,7 +337,7 @@ final class Data {
 		}
 		$desc = self::plain( (string) $desc );
 
-		list( $cat_name, $cat_order ) = $this->category( $base, $lang );
+		list( $cat_name, $cat_order, $cat_id ) = $this->category( $base, $lang );
 
 		$img_id = (int) $p->get_image_id();
 		if ( ! $img_id && $parent ) {
@@ -368,6 +368,7 @@ final class Data {
 			'image_id'   => $img_id,
 			'cat_name'   => $cat_name,
 			'cat_order'  => $cat_order,
+			'cat_id'     => $cat_id,
 			'menu_order' => (int) $base->get_menu_order(),
 		);
 	}
@@ -663,9 +664,9 @@ final class Data {
 			}
 		}
 		if ( ! $primary ) {
-			return array( I18n::strings( $lang )['other'], PHP_INT_MAX );
+			return array( I18n::strings( $lang )['other'], PHP_INT_MAX, 0 );
 		}
-		$order = (int) get_term_meta( $primary, 'order', true );
+		$order = $this->cat_rank( $primary );
 		$name  = '';
 		if ( I18n::has_wpml() ) {
 			$tid = apply_filters( 'wpml_object_id', $primary, 'product_cat', true, $lang );
@@ -678,7 +679,106 @@ final class Data {
 			$t    = get_term( $primary, 'product_cat' );
 			$name = ( $t && ! is_wp_error( $t ) ) ? $t->name : '';
 		}
-		return array( html_entity_decode( (string) $name, ENT_QUOTES, 'UTF-8' ), $order );
+		return array( html_entity_decode( (string) $name, ENT_QUOTES, 'UTF-8' ), $order, $primary );
+	}
+
+	/** @var array<int,int>|null Pořadí kategorií pro tento export (term_id => pozice). */
+	private $rank = null;
+
+	private function cat_rank( int $term_id ): int {
+		if ( null === $this->rank ) {
+			$this->rank = array();
+			foreach ( self::ordered_cats( (array) ( $this->opt['cat_order'] ?? array() ) ) as $i => $t ) {
+				$this->rank[ (int) $t->term_id ] = $i;
+			}
+		}
+		return $this->rank[ $term_id ] ?? PHP_INT_MAX - 1;
+	}
+
+	/**
+	 * Výchozí pořadí skupin: vína (červená, bílá, růžová, jantarová, Qvevri…), šumivá vína, pivo,
+	 * čača, brandy, limonády, ostatní nealko, čaje, koření, omáčky, sladkosti, dárky, ostatní.
+	 */
+	public static function default_rank( \WP_Term $t ): float {
+		$n = remove_accents( strtolower( html_entity_decode( $t->name, ENT_QUOTES, 'UTF-8' ) . ' ' . $t->slug ) );
+		$groups = (array) apply_filters(
+			'bombora_ple_category_rank_patterns',
+			array(
+				'sumiv|sekt|sparkl|prosecco|champag',
+				'__wine__',
+				'piv[oa]?\b|beer|lezak',
+				'cac[ae]?\b|chacha|caca',
+				'brandy|konak|cognac|destil|lihovin|tikhari|spirit',
+				'limonad|lemonad',
+				'nealko|mineral|voda|vody|dzus|stav|kompot|juice|water|soft',
+				'caj|\btea',
+				'koreni|spice|\bsul\b|salt',
+				'omack|sauce|naklad|zelenin|olej|pasta|adzik',
+				'sladk|\bmed\b|honey|churchkhel|zavaren|dzem|jam',
+				'darek|dark[yo]|gift|ponozk|socks|knih|grilov|papach',
+			)
+		);
+		$wine_sub = array( 'cerven|\bred', 'bil[ae]|white', 'ruzov|rose', 'oranz|jantar|amber|orange', '[qk]vevri', 'dark|gift', 'ovocn|fruit' );
+		$rank     = 100;
+		foreach ( $groups as $i => $re ) {
+			if ( '__wine__' === $re ) {
+				if ( preg_match( '/vin[aoyeu]?\b|vino|wine/', $n ) ) {
+					$sub = 9;
+					foreach ( $wine_sub as $j => $w ) {
+						if ( preg_match( '/' . $w . '/', $n ) ) {
+							$sub = $j;
+							break;
+						}
+					}
+					$rank = 0 + $sub / 10; // Vína před šumivými.
+					break;
+				}
+				continue;
+			}
+			if ( preg_match( '/' . $re . '/', $n ) ) {
+				$rank = 'sumiv|sekt|sparkl|prosecco|champag' === $re ? 1 : $i + 1;
+				break;
+			}
+		}
+		return $rank * 1000 + (int) get_term_meta( $t->term_id, 'order', true );
+	}
+
+	/**
+	 * Kategorie (výchozí jazyk) v pořadí pro export: nejdřív uložené pořadí, zbytek podle default_rank().
+	 *
+	 * @param int[] $saved Uložené pořadí (term_id).
+	 * @return \WP_Term[]
+	 */
+	public static function ordered_cats( array $saved = array() ): array {
+		$switched = false;
+		if ( I18n::has_wpml() ) {
+			$prev = I18n::current_lang();
+			do_action( 'wpml_switch_language', I18n::default_lang() );
+			$switched = true;
+		}
+		$terms = get_terms( array( 'taxonomy' => 'product_cat', 'hide_empty' => false ) );
+		if ( $switched ) {
+			do_action( 'wpml_switch_language', $prev );
+		}
+		if ( ! is_array( $terms ) ) {
+			return array();
+		}
+		$pos = array_flip( array_map( 'intval', $saved ) );
+		usort(
+			$terms,
+			static function ( $a, $b ) use ( $pos ) {
+				$ia = $pos[ (int) $a->term_id ] ?? null;
+				$ib = $pos[ (int) $b->term_id ] ?? null;
+				if ( null !== $ia && null !== $ib ) {
+					return $ia <=> $ib;
+				}
+				if ( null !== $ia || null !== $ib ) {
+					return null !== $ia ? -1 : 1;
+				}
+				return array( self::default_rank( $a ), $a->name ) <=> array( self::default_rank( $b ), $b->name );
+			}
+		);
+		return $terms;
 	}
 
 	private function ean( \WC_Product $p, \WC_Product $base ): string {
@@ -712,10 +812,10 @@ final class Data {
 		$wanted = (array) apply_filters(
 			'bombora_ple_param_patterns',
 			array(
+				'puvod|origin|zeme',
 				'oblast|region',
 				'odrud|grape|variet',
 				'zrani|aging|ageing',
-				'puvod|origin|zeme',
 			)
 		);
 		$attrs = array();

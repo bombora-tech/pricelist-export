@@ -152,6 +152,10 @@ table.pl tr.oosrow td { color: #8b979f; }
 .pname { font-weight: bold; font-size: 8.6pt; line-height: 1.25; color: ' . $ink . '; }
 .pdesc { font-size: 7pt; color: #5d6b75; line-height: 1.38; }
 .params { font-size: 6.9pt; color: #5d6b75; }
+.attrs { font-size: 6.9pt; color: #5d6b75; margin: .4mm 0 .6mm; }
+.attrs b { color: #3b4a55; font-weight: bold; }
+table.pl .attrs { font-size: 6.4pt; margin: 0; }
+table.grid .attrs { height: 3.4mm; overflow: hidden; margin: .6mm 0 0; }
 .params b { color: ' . $ink . '; }
 .pexcl { white-space: nowrap; font-size: 11pt; font-weight: bold; color: ' . $ink . '; }
 .pexcl .l, .pincl .l { font-size: 6.4pt; font-weight: normal; color: #5d6b75; }
@@ -515,7 +519,7 @@ body.style-vintage .doc-title { color: #3e2a1c; }
 				}
 				$h .= '<tr class="' . esc_attr( implode( ' ', $cls ) ) . '">';
 				$h .= '<td class="brand">' . esc_html( $it['brand'] ) . '</td>';
-				$h .= '<td>' . $this->dot( $it ) . $this->qv( $it ) . esc_html( '' !== $it['brand'] ? $it['name'] : $it['title'] ) . $this->best_pill( $it ) . ( $it['in_stock'] ? '' : ' <span class="oos">' . esc_html( $t['out_of_stock'] ) . '</span>' ) . '</td>';
+				$h .= '<td>' . $this->dot( $it ) . $this->qv( $it ) . esc_html( '' !== $it['brand'] ? $it['name'] : $it['title'] ) . $this->best_pill( $it ) . $this->attrs_html( $it, false ) . ( $it['in_stock'] ? '' : ' <span class="oos">' . esc_html( $t['out_of_stock'] ) . '</span>' ) . '</td>';
 				if ( $o['col_size'] ) {
 					$h .= '<td class="num">' . esc_html( $it['size'] ) . '</td>';
 				}
@@ -664,7 +668,24 @@ body.style-vintage .doc-title { color: #3e2a1c; }
 		if ( $long && ! $it['in_stock'] ) {
 			$p[] = '<span class="oos">' . esc_html( $this->t['out_of_stock'] ) . '</span>';
 		}
-		return '<div class="params">' . implode( ' &nbsp;·&nbsp; ', $p ) . '</div>';
+		return $this->attrs_html( $it, $long ) . '<div class="params">' . implode( ' &nbsp;·&nbsp; ', $p ) . '</div>';
+	}
+
+	/**
+	 * Atributy (Původ, Vinařská oblast, Odrůda, Zrání) – v katalogu s názvy, v mřížce a tabulce jen hodnoty.
+	 *
+	 * @param array<string,mixed> $it   Položka.
+	 * @param bool                $long S názvy atributů.
+	 */
+	private function attrs_html( array $it, bool $long ): string {
+		if ( empty( $this->opt['show_params'] ) || empty( $it['params'] ) ) {
+			return '';
+		}
+		$p = array();
+		foreach ( (array) $it['params'] as $a ) {
+			$p[] = $long ? esc_html( $a[0] ) . ': <b>' . esc_html( $a[1] ) . '</b>' : esc_html( $a[1] );
+		}
+		return '<div class="attrs">' . implode( ' &nbsp;·&nbsp; ', $p ) . '</div>';
 	}
 
 	/**

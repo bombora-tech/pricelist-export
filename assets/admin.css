@@ -41,3 +41,10 @@
 .bple .bple-thumb-vintage i:nth-child(n+4){display:none}
 .bple .bple-thumb-vintage i{background:linear-gradient(90deg,#7b1e2b 0 14%,transparent 14% 30%,#d4b98a 30% 100%)}
 .bple .bple-thumb-vintage i:nth-child(2){background:linear-gradient(90deg,#d4b98a 0 70%,transparent 70% 86%,#7b1e2b 86%)}
+
+.bple .bple-sortable{list-style:none;margin:0;max-height:460px}
+.bple .bple-sortable li{display:flex;align-items:center;gap:6px;margin:0;padding:4px 6px;border-bottom:1px solid #f0f0f1;background:#fff}
+.bple .bple-sortable li label{margin:0;flex:1}
+.bple .bple-handle{cursor:move;color:#8c8f94}
+.bple .bple-path{color:#8c8f94}
+.bple .bple-ph{height:28px;background:#f6f9fc;border:1px dashed #2271b1}

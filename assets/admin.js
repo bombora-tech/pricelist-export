@@ -11,6 +11,18 @@
 	$(document).on('change', 'input[name="type"]', toggleType);
 	$(toggleType);
 
+	// Řazení kategorií tažením.
+	$(function () {
+		if ($.fn.sortable) {
+			$('.bple-sortable').sortable({ handle: '.bple-handle', axis: 'y', placeholder: 'bple-ph' });
+		}
+	});
+	$(document).on('click', '.bple-reset-order', function (e) {
+		e.preventDefault();
+		var $ul = $('.bple-sortable');
+		$ul.children('li').sort(function (a, b) { return $(a).data('rank') - $(b).data('rank'); }).appendTo($ul);
+	});
+
 	$(document).on('click', '.bple-all', function (e) {
 		e.preventDefault();
 		$('.bple-catlist input').prop('checked', true);

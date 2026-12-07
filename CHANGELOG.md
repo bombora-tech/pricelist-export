@@ -2,6 +2,13 @@
 
 Formát podle [Keep a Changelog](https://keepachangelog.com/cs/), verze podle [SemVer](https://semver.org/lang/cs/).
 
+## [1.6.0] - 2026-12-07
+
+### Přidáno
+- Řazení kategorií při exportu: seznam kategorií v *Export → 3. Kategorie a jejich pořadí* jde přeskládat tažením (pořadí se pamatuje), tlačítko „Výchozí pořadí“.
+- Výchozí pořadí: vína (červená, bílá, růžová, jantarová, Qvevri, dárková, ovocná), šumivá vína, pivo, čača, brandy, limonády, ostatní nealko, čaje, koření, omáčky a nakládané, sladkosti a med, dárky, ostatní (filtr `bombora_ple_category_rank_patterns`).
+- Atributy produktu (Původ, Vinařská oblast, Odrůda hroznů, Zrání) v katalogu (s názvy, v Mřížce jen hodnoty) a v tabulce pod názvem. Volba „Atributy“ při exportu.
+
 ## [1.5.2] - 2026-12-07
 
 ### Změněno

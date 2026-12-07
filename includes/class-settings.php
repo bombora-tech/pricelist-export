@@ -170,6 +170,8 @@ final class Settings {
 			'show_desc'  => 0,
 			'wine_marks' => 1,
 			'bestseller' => 1,
+			'show_params'=> 1,
+			'cat_order'  => array(),
 			'valid_from' => wp_date( 'Y-m-d' ),
 		);
 	}
@@ -191,8 +193,9 @@ final class Settings {
 		$out['currency'] = ( isset( $in['currency'] ) && 'EUR' === $in['currency'] ) ? 'EUR' : 'CZK';
 		$out['stock']    = ( isset( $in['stock'] ) && 'all' === $in['stock'] ) ? 'all' : 'instock';
 		$out['cats']     = ( isset( $in['cats'] ) && is_array( $in['cats'] ) ) ? array_values( array_filter( array_map( 'absint', $in['cats'] ) ) ) : array();
+		$out['cat_order'] = ( isset( $in['cat_order'] ) && is_array( $in['cat_order'] ) ) ? array_values( array_filter( array_map( 'absint', $in['cat_order'] ) ) ) : array();
 		$out['sort']     = ( isset( $in['sort'] ) && in_array( $in['sort'], array( 'brand', 'name', 'menu' ), true ) ) ? $in['sort'] : $d['sort'];
-		foreach ( array( 'group', 'col_size', 'col_sku', 'col_ean', 'col_vat', 'col_carton', 'cover', 'cat_break', 'stamp', 'show_desc', 'wine_marks', 'bestseller' ) as $k ) {
+		foreach ( array( 'group', 'col_size', 'col_sku', 'col_ean', 'col_vat', 'col_carton', 'cover', 'cat_break', 'stamp', 'show_desc', 'wine_marks', 'bestseller', 'show_params' ) as $k ) {
 			$out[ $k ] = empty( $in[ $k ] ) ? 0 : 1;
 		}
 		$date              = isset( $in['valid_from'] ) ? (string) $in['valid_from'] : '';

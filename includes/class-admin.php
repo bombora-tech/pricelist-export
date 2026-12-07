@@ -68,7 +68,7 @@ final class Admin {
 		wp_enqueue_script( 'wc-enhanced-select' );
 		wp_enqueue_style( 'woocommerce_admin_styles' );
 		wp_enqueue_style( 'bombora-ple-admin', BOMBORA_PLE_URL . 'assets/admin.css', array(), BOMBORA_PLE_VERSION );
-		wp_enqueue_script( 'bombora-ple-admin', BOMBORA_PLE_URL . 'assets/admin.js', array( 'jquery' ), BOMBORA_PLE_VERSION, true );
+		wp_enqueue_script( 'bombora-ple-admin', BOMBORA_PLE_URL . 'assets/admin.js', array( 'jquery', 'jquery-ui-sortable' ), BOMBORA_PLE_VERSION, true );
 	}
 
 	public static function purge(): void {
@@ -201,6 +201,7 @@ final class Admin {
 							<br><label style="margin-top:8px"><input type="checkbox" name="group" value="1" <?php checked( 1, (int) $o['group'] ); ?>> Seskupit podle kategorií</label>
 						</td></tr>
 						<tr><th>Doplňkové údaje</th><td>
+							<label><input type="checkbox" name="show_params" value="1" <?php checked( 1, (int) $o['show_params'] ); ?>> Atributy (původ, vinařská oblast, odrůda)</label>
 							<label><input type="checkbox" name="show_desc" value="1" <?php checked( 1, (int) $o['show_desc'] ); ?>> Popis produktu (katalog)</label>
 							<label><input type="checkbox" name="bestseller" value="1" <?php checked( 1, (int) $o['bestseller'] ); ?>> Štítek nejprodávanějších</label>
 							<label><input type="checkbox" name="wine_marks" value="1" <?php checked( 1, (int) $o['wine_marks'] ); ?>> Barevná tečka podle barvy vína + ikona Qvevri</label>
@@ -214,10 +215,10 @@ final class Admin {
 				</div>
 
 				<div class="bple-card bple-cats">
-					<h2>3. Kategorie</h2>
-					<p class="description">Nic nezaškrtnuto = všechny kategorie. Podkategorie se zahrnou automaticky.</p>
-					<p><a href="#" class="bple-all">Vybrat vše</a> · <a href="#" class="bple-none">Zrušit výběr</a></p>
-					<div class="bple-catlist"><?php self::cat_checkboxes( (array) $o['cats'] ); ?></div>
+					<h2>3. Kategorie a jejich pořadí</h2>
+					<p class="description">Zaškrtnutím vyberete kategorie (nic = všechny, podkategorie se zahrnou). Tažením za <span class="dashicons dashicons-menu" style="font-size:14px;width:14px;height:14px"></span> změníte pořadí kategorií v PDF.</p>
+					<p><a href="#" class="bple-all">Vybrat vše</a> · <a href="#" class="bple-none">Zrušit výběr</a> · <a href="#" class="bple-reset-order">Výchozí pořadí</a></p>
+					<ul class="bple-catlist bple-sortable"><?php self::cat_sortable( (array) $o['cats'], (array) $o['cat_order'] ); ?></ul>
 				</div>
 			</div>
 
@@ -233,6 +234,52 @@ final class Admin {
 	private static function rate_label(): string {
 		$r = Data::eur_rate();
 		return $r > 0 ? number_format( $r, 3, ',', ' ' ) . ' Kč/€' : '(kurz není nastaven)';
+	}
+
+	/**
+	 * Seznam kategorií k výběru a řazení (tažením). Výchozí pořadí: vína, šumivá vína, pivo, čača,
+	 * brandy, limonády, nealko, čaje, koření, omáčky, sladkosti, dárky, ostatní.
+	 *
+	 * @param int[] $sel   Vybrané.
+	 * @param int[] $order Uložené pořadí.
+	 */
+	private static function cat_sortable( array $sel, array $order ): void {
+		$terms = Data::ordered_cats( $order );
+		if ( ! $terms ) {
+			echo '<li>Žádné kategorie.</li>';
+			return;
+		}
+		$by_id = array();
+		foreach ( $terms as $t ) {
+			$by_id[ (int) $t->term_id ] = $t;
+		}
+		// Výchozí pořadí pro tlačítko „Výchozí pořadí“.
+		$def = Data::ordered_cats( array() );
+		$pos = array();
+		foreach ( $def as $i => $t ) {
+			$pos[ (int) $t->term_id ] = $i;
+		}
+		$sel = array_map( 'intval', $sel );
+		foreach ( $terms as $t ) {
+			if ( 'uncategorized' === $t->slug && 0 === (int) $t->count ) {
+				continue;
+			}
+			$path = array();
+			$pid  = (int) $t->parent;
+			while ( $pid && isset( $by_id[ $pid ] ) ) {
+				array_unshift( $path, html_entity_decode( $by_id[ $pid ]->name, ENT_QUOTES, 'UTF-8' ) );
+				$pid = (int) $by_id[ $pid ]->parent;
+			}
+			printf(
+				'<li data-rank="%1$d"><span class="dashicons dashicons-menu bple-handle"></span><input type="hidden" name="cat_order[]" value="%2$d"><label><input type="checkbox" name="cats[]" value="%2$d" %3$s> %4$s%5$s <span class="count">(%6$d)</span></label></li>',
+				(int) ( $pos[ (int) $t->term_id ] ?? 999 ),
+				(int) $t->term_id,
+				checked( in_array( (int) $t->term_id, $sel, true ), true, false ),
+				$path ? '<span class="bple-path">' . esc_html( implode( ' › ', $path ) ) . ' › </span>' : '',
+				esc_html( html_entity_decode( $t->name, ENT_QUOTES, 'UTF-8' ) ),
+				(int) $t->count
+			);
+		}
 	}
 
 	/**
