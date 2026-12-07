@@ -53,6 +53,7 @@ final class Renderer {
 			$h .= $this->header( $title );
 		}
 
+		$h .= $this->legend( $groups );
 		if ( ! $groups ) {
 			$h .= '<p class="empty">' . esc_html( $this->t['empty'] ) . '</p>';
 		} elseif ( $is_cat ) {
@@ -204,39 +205,55 @@ table.show .band td { padding: 0; vertical-align: middle; color: ' . $at . '; }
 table.show .band .pexcl, table.show .band .pincl, table.show .band .l { color: ' . $at . '; }
 table.show .band .pexcl { font-size: 13pt; }
 
-/* Vintage – papír, produkty střídavě vlevo/vpravo, cenový štítek */
+/* Barva vína a Qvevri */
+img.wdot { width: 2.6mm; height: 2.6mm; margin-right: 1.3mm; vertical-align: middle; }
+img.qv { width: 3.6mm; height: 3.6mm; vertical-align: middle; margin-left: 1.2mm; }
+.legend { font-size: 7pt; color: #5d6b75; margin: -1.6mm 0 3.4mm; }
+.legend span.it { margin-right: 4mm; white-space: nowrap; }
+
+/* Vintage – papír, oblouk (gruzínská architektura), ornament, parametry s tečkami, cena bez/s DPH */
 #paper { position: fixed; top: -24mm; left: -11mm; width: 210mm; height: 297mm; z-index: -1; }
 #paper img { width: 210mm; height: 297mm; }
 body.style-vintage { color: #4a3a2c; }
-body.style-vintage .cover .ctitle, body.style-vintage .cover .cweb { color: #5a3d22; }
-.vcat { text-align: center; font-size: 13pt; font-weight: bold; color: #5a3d22; letter-spacing: 1.6pt; text-transform: uppercase; margin: 1mm 0 3mm; padding: 1.6mm 0; border-top: .8pt solid #a07c4e; border-bottom: .8pt solid #a07c4e; page-break-after: avoid; }
-table.vt { width: 100%; border-collapse: collapse; page-break-inside: avoid; margin-bottom: 2mm; }
+body.style-vintage .cover .ctitle { color: #3e2a1c; }
+table.vcat { width: 100%; border-collapse: collapse; margin: 1mm 0 3.4mm; page-break-after: avoid; }
+table.vcat td { padding: 0; vertical-align: middle; }
+table.vcat td.ln { border-bottom: .8pt solid #b08d57; width: 30%; }
+table.vcat td.t { text-align: center; white-space: nowrap; padding: 0 3mm; font-size: 12.5pt; font-weight: bold; color: #5a3d22; letter-spacing: 1.4pt; text-transform: uppercase; }
+.dj { font-family: "DejaVu Sans"; }
+table.vt { width: 100%; border-collapse: collapse; page-break-inside: avoid; margin-bottom: 3.4mm; }
 table.vt td { vertical-align: middle; padding: 0; }
-table.vt td.vimg { width: 34%; text-align: center; }
-table.vt td.vtxt { padding: 0 4mm; }
-table.vt.flip td.vtxt { padding: 0 4mm 0 2mm; }
-.vimgbox { position: relative; height: 58mm; text-align: center; }
-.vimgbox img.prod { width: 57mm; height: 57mm; margin-top: .5mm; }
-.vimgbox img.stamp { position: absolute; top: 1mm; left: 1mm; width: 21mm; height: 21mm; }
-.vimgbox .noimg { height: 57mm; line-height: 57mm; background: transparent; }
-.vtitle { padding: 1.2mm 3mm 1.2mm 4mm; border-left: 1.4pt solid #8a6a43; background-image: url(' . esc_attr( BOMBORA_PLE_DIR . 'assets/pdf/band-l.png' ) . '); background-repeat: no-repeat; background-position: left top; }
-.vname { font-size: 13pt; font-weight: bold; color: #3e2a1c; text-transform: uppercase; letter-spacing: .4pt; line-height: 1.15; }
-.vsub { font-size: 8.4pt; color: #5a4632; margin-top: .4mm; }
-.vbrand { font-size: 7pt; color: #8a6a43; text-transform: uppercase; letter-spacing: .8pt; font-weight: bold; margin-bottom: .6mm; }
-.vdesc { font-size: 8.1pt; line-height: 1.38; color: #4a3a2c; margin: 2mm 0 1.6mm 4mm; }
-.vrule { border-top: 1pt solid #8a6a43; width: 62%; margin: 0 0 1.6mm 4mm; }
-.vrule.full { width: auto; margin-right: 0; }
-.vparams { font-size: 8.2pt; line-height: 1.45; margin: 0 0 2mm 4mm; color: #4a3a2c; }
-.vparams b, .vfoot b { color: #3e2a1c; }
-table.vfoot { width: 100%; border-collapse: collapse; margin-left: 4mm; }
-table.vfoot td { vertical-align: middle; font-size: 8.2pt; line-height: 1.4; padding: 0; }
+table.vt td.vimg { width: 33%; }
+table.vt td.vtxt { padding: 0 2mm 0 5mm; }
+table.vt.flip td.vtxt { padding: 0 5mm 0 2mm; }
+.varch { position: relative; height: 62mm; text-align: center; background: #f8f0de; border: .8pt solid #b08d57; border-radius: 26mm 26mm 3mm 3mm; padding-top: 4mm; }
+.varch img.prod { width: 52mm; height: 52mm; }
+.varch .noimg { height: 52mm; line-height: 52mm; background: transparent; }
+.vorigin { position: absolute; left: 2.4mm; bottom: 2.4mm; background: #fffaf0; border: .6pt solid #b08d57; border-radius: 3mm; padding: .6mm 2mm .6mm .8mm; font-size: 6.8pt; font-weight: bold; color: #5a3d22; }
+.vorigin img { width: 4.2mm; height: 4.2mm; vertical-align: middle; margin-right: 1mm; }
+.vbrand { font-size: 7pt; color: #8a6a43; text-transform: uppercase; letter-spacing: 1.4pt; font-weight: bold; }
+.vname { font-size: 14pt; font-weight: bold; color: #3e2a1c; line-height: 1.2; margin-top: .6mm; }
+.vsub { font-size: 8.6pt; color: #6b5640; margin-top: .4mm; }
+.vorn { color: #b08d57; font-size: 7pt; letter-spacing: 1pt; margin: 1.6mm 0 1.8mm; }
+.vdesc { font-size: 8pt; line-height: 1.4; color: #4a3a2c; margin: 0 0 2mm; }
+table.vparams { border-collapse: collapse; width: 88%; margin: 0 0 2.6mm; }
+table.vparams td { font-size: 8pt; padding: .7mm 0; border-bottom: .6pt dotted #c2a878; color: #4a3a2c; }
+table.vparams td.k { color: #8a6a43; width: 40%; }
+table.vparams td.v { font-weight: bold; color: #3e2a1c; text-align: right; }
+table.vfoot { width: 100%; border-collapse: collapse; }
+table.vfoot td { vertical-align: middle; padding: 0; }
 table.vfoot td.r { text-align: right; }
-table.badge { border-collapse: separate; border-spacing: 0; margin-left: auto; }
-table.badge td { padding: .9mm 2.2mm; font-weight: bold; border: 1pt solid #a8834f; }
-table.badge td.cur { background: #b08d57; color: #fff8ea; font-size: 9pt; border-radius: 2mm 0 0 2mm; border-right: 0; }
-table.badge td.val { background: #f1e3c4; color: #5a3d22; font-size: 13.5pt; border-radius: 0 2mm 2mm 0; }
-.vvat { font-size: 7pt; color: #6b5640; margin-top: .8mm; text-align: right; }
-.voos { display: inline-block; font-size: 6.6pt; font-weight: bold; color: #a02020; border: .7pt solid #a02020; padding: .2mm 1.2mm; text-transform: uppercase; margin-left: 2mm; }
+.chip { display: inline-block; font-size: 7.6pt; font-weight: bold; color: #5a3d22; background: #f1e3c4; border-radius: 2.4mm; padding: .7mm 2.2mm; margin: 0 1mm 1mm 0; }
+.chip.oos { color: #a02020; background: #f6d9d2; }
+table.vprice { border-collapse: separate; border-spacing: 0; margin-left: auto; }
+table.vprice td { padding: 1.2mm 3mm; text-align: center; vertical-align: middle; }
+table.vprice td.ex { background: #fbf3e2; border: .8pt solid #b08d57; border-right: 0; border-radius: 3mm 0 0 3mm; color: #5a3d22; }
+table.vprice td.in { background: #6e4b2a; border: .8pt solid #6e4b2a; border-radius: 0 3mm 3mm 0; color: #fff8ea; }
+table.vprice .lb { font-size: 6.4pt; font-weight: bold; letter-spacing: .6pt; text-transform: uppercase; }
+table.vprice .vl { font-size: 13pt; font-weight: bold; white-space: nowrap; }
+table.vprice td.in .lb { color: #f1dfb8; }
+.vcart { font-size: 6.8pt; color: #6b5640; text-align: right; margin-top: .8mm; }
+.vlegend { margin: 0 0 3mm; }
 
 /* Titulní strana */
 .cover { text-align: center; padding-top: 34mm; }
@@ -487,7 +504,7 @@ body.style-vintage .doc-title { color: #3e2a1c; }
 				}
 				$h .= '<tr class="' . esc_attr( implode( ' ', $cls ) ) . '">';
 				$h .= '<td class="brand">' . esc_html( $it['brand'] ) . '</td>';
-				$h .= '<td>' . esc_html( '' !== $it['brand'] ? $it['name'] : $it['title'] ) . ( $it['in_stock'] ? '' : ' <span class="oos">' . esc_html( $t['out_of_stock'] ) . '</span>' ) . '</td>';
+				$h .= '<td>' . $this->dot( $it ) . esc_html( '' !== $it['brand'] ? $it['name'] : $it['title'] ) . $this->qv( $it ) . ( $it['in_stock'] ? '' : ' <span class="oos">' . esc_html( $t['out_of_stock'] ) . '</span>' ) . '</td>';
 				if ( $o['col_size'] ) {
 					$h .= '<td class="num">' . esc_html( $it['size'] ) . '</td>';
 				}
@@ -528,7 +545,7 @@ body.style-vintage .doc-title { color: #3e2a1c; }
 			$cls = 'group' . ( ! empty( $this->opt['cat_break'] ) ? ' break' : '' ) . ( $first ? ' first' : '' );
 			$h  .= '<div class="' . esc_attr( $cls ) . '">';
 			if ( '' !== $g['name'] && 'vintage' === $style ) {
-				$h .= '<div class="vcat">' . esc_html( $g['name'] ) . '</div>';
+				$h .= '<table class="vcat"><tr><td class="ln"></td><td class="t"><span class="dj">◆</span> ' . esc_html( $g['name'] ) . ' <span class="dj">◆</span></td><td class="ln"></td></tr></table>';
 			} elseif ( '' !== $g['name'] ) {
 				$h .= '<div class="cat-title">' . esc_html( $g['name'] ) . ' <span class="cnt">' . esc_html( sprintf( $this->t['products'], count( $g['items'] ) ) ) . '</span></div>';
 			}
@@ -580,7 +597,7 @@ body.style-vintage .doc-title { color: #3e2a1c; }
 		// Prázdný řádek značky drží zarovnání karet v řadě.
 		$h .= '<div class="brandline">' . ( '' !== $it['brand'] ? esc_html( $it['brand'] ) : '&nbsp;' )
 			. ( $oos && ! $it['in_stock'] ? ' <span class="oos">' . esc_html( $this->t['out_of_stock'] ) . '</span>' : '' ) . '</div>';
-		$h .= '<div class="pname">' . esc_html( '' !== $it['brand'] ? $it['name'] : $it['title'] ) . '</div>';
+		$h .= '<div class="pname">' . $this->dot( $it ) . esc_html( '' !== $it['brand'] ? $it['name'] : $it['title'] ) . $this->qv( $it ) . '</div>';
 		return $h;
 	}
 
@@ -624,14 +641,17 @@ body.style-vintage .doc-title { color: #3e2a1c; }
 	private function grid_card( array $it ): string {
 		$h  = $this->img( $it, 360 );
 		$h .= $this->name_html( $it, true );
-		$h .= '<div class="pdesc">' . esc_html( Data::excerpt( $it['desc'], 95 ) ) . '</div>';
+		if ( ! empty( $this->opt['show_desc'] ) ) {
+			$h .= '<div class="pdesc">' . esc_html( Data::excerpt( $it['desc'], 95 ) ) . '</div>';
+		}
 		$h .= $this->params_html( $it );
 		$h .= '<div class="prices">' . $this->prices_html( $it ) . '</div>';
 		return $h;
 	}
 
 	/**
-	 * Styl Vintage: foto s razítkem a text, střídavě vlevo a vpravo.
+	 * Styl Vintage: foto v oblouku, název s ornamentem, parametry s tečkami, cena bez i s DPH.
+	 * Fotka střídavě vlevo a vpravo.
 	 *
 	 * @param array<string,mixed> $it   Položka.
 	 * @param bool                $flip Foto vpravo.
@@ -640,39 +660,44 @@ body.style-vintage .doc-title { color: #3e2a1c; }
 		$t    = $this->t;
 		$lang = $this->opt['lang'];
 
-		// Název: první část názvu (vč. značky) velkým písmem, zbytek jako podtitul.
-		$full  = '' !== $it['brand'] ? trim( $it['brand'] . ' ' . $it['name'] ) : $it['title'];
-		$parts = preg_split( '/\s+[–—-]\s+/u', $full );
-		$main  = is_array( $parts ) ? (string) array_shift( $parts ) : $full;
+		// Název: bez značky; první část velká, zbytek (druh vína) jako podtitul.
+		$base  = '' !== $it['brand'] ? $it['name'] : $it['title'];
+		$parts = preg_split( '/\s+[–—-]\s+/u', $base );
+		$main  = is_array( $parts ) ? (string) array_shift( $parts ) : $base;
 		$sub   = is_array( $parts ) ? implode( ' – ', $parts ) : '';
-		if ( '' !== $it['brand'] && 0 === mb_stripos( $main, $it['brand'] . ' ' ) ) {
-			$brand = $it['brand'];
-			$main  = trim( mb_substr( $main, mb_strlen( $brand ) ) );
-		} else {
-			$brand = '';
-		}
 
 		$path = Images::prepared( (int) $it['image_id'], 520, false, true );
-		$img  = '<div class="vimgbox">';
-		if ( ! empty( $this->opt['stamp'] ) && ! empty( $it['georgia'] ) ) {
-			$img .= '<img class="stamp" src="' . esc_attr( BOMBORA_PLE_DIR . 'assets/pdf/stamp-' . I18n::text_lang( $lang ) . '.png' ) . '" alt="">';
-		}
+		$img  = '<div class="varch">';
 		$img .= $path ? '<img class="prod" src="' . esc_attr( $path ) . '" alt="">' : '<div class="noimg">–</div>';
+		if ( ! empty( $this->opt['stamp'] ) && ! empty( $it['georgia'] ) ) {
+			$img .= '<div class="vorigin"><img src="' . esc_attr( BOMBORA_PLE_DIR . 'assets/pdf/origin-ge.png' ) . '" alt="">' . esc_html( $t['georgia'] ) . '</div>';
+		}
 		$img .= '</div>';
 
-		$txt  = '<div class="vtitle">';
-		if ( '' !== $brand ) {
-			$txt .= '<div class="vbrand">' . esc_html( $brand ) . '</div>';
+		$txt = '';
+		if ( '' !== $it['brand'] ) {
+			$txt .= '<div class="vbrand">' . esc_html( $it['brand'] ) . '</div>';
 		}
-		$txt .= '<div class="vname">' . esc_html( $main ) . '</div>';
+		$txt .= '<div class="vname">' . $this->dot( $it ) . esc_html( $main ) . $this->qv( $it ) . '</div>';
 		if ( '' !== $sub ) {
 			$txt .= '<div class="vsub">' . esc_html( $sub ) . '</div>';
 		}
-		$txt .= '</div>';
-		if ( '' !== $it['desc'] ) {
-			$txt .= '<div class="vdesc">' . esc_html( Data::excerpt( $it['desc'], 190 ) ) . '</div>';
+		$txt .= '<div class="vorn dj">———— ◆ ————</div>';
+		if ( ! empty( $this->opt['show_desc'] ) && '' !== $it['desc'] ) {
+			$txt .= '<div class="vdesc">' . esc_html( Data::excerpt( $it['desc'], 200 ) ) . '</div>';
 		}
 		$params = (array) $it['params'];
+		// Původ „Gruzie“ už ukazuje odznak u fotky.
+		if ( ! empty( $this->opt['stamp'] ) && ! empty( $it['georgia'] ) ) {
+			$params = array_values(
+				array_filter(
+					$params,
+					static function ( $p ) {
+						return ! preg_match( '/puvod|origin|zeme/i', remove_accents( (string) $p[0] ) );
+					}
+				)
+			);
+		}
 		if ( ! empty( $this->opt['col_ean'] ) && '' !== $it['ean'] ) {
 			$params[] = array( $t['ean'], $it['ean'] );
 		}
@@ -680,29 +705,30 @@ body.style-vintage .doc-title { color: #3e2a1c; }
 			$params[] = array( $t['sku'], $it['sku'] );
 		}
 		if ( $params ) {
-			$txt .= '<div class="vrule"></div><div class="vparams">';
-			$rows = array();
+			$txt .= '<table class="vparams">';
 			foreach ( $params as $p ) {
-				$rows[] = '<b>' . esc_html( $p[0] ) . '</b> ' . esc_html( $p[1] );
+				$txt .= '<tr><td class="k">' . esc_html( $p[0] ) . '</td><td class="v">' . esc_html( $p[1] ) . '</td></tr>';
 			}
-			$txt .= implode( '<br>', $rows ) . '</div>';
+			$txt .= '</table>';
 		}
-		$txt .= '<div class="vrule full"></div>';
 
-		$left = array();
+		$chips = '';
 		if ( '' !== $it['size'] ) {
-			$is_w   = (bool) preg_match( '/\d\s*(g|kg)\b/iu', $it['size'] );
-			$left[] = '<b>' . esc_html( $is_w ? $t['weight'] : $t['volume'] ) . '</b> ' . esc_html( $it['size'] );
+			$chips .= '<span class="chip">' . esc_html( $it['size'] ) . '</span>';
 		}
-		$left[] = '<b>' . esc_html( $t['carton_long'] ) . '</b> ' . esc_html( $this->carton_text( (int) $it['carton'] ) )
-			. ( $it['in_stock'] ? '' : '<span class="voos">' . esc_html( $t['out_of_stock'] ) . '</span>' );
+		$chips .= '<span class="chip">' . esc_html( $this->carton_text( (int) $it['carton'] ) . ' / ' . $t['carton_unit'] ) . '</span>';
+		if ( ! $it['in_stock'] ) {
+			$chips .= '<span class="chip oos">' . esc_html( $t['out_of_stock'] ) . '</span>';
+		}
 
-		$badge  = '<table class="badge"><tr><td class="cur">' . esc_html( $this->cur_label() ) . '</td><td class="val">' . esc_html( I18n::number( (float) $it['excl'], $lang ) ) . '</td></tr></table>';
-		$badge .= '<div class="vvat">' . esc_html( $t['excl_s'] ) . ' · ' . esc_html( $t['incl_s'] ) . ' ' . $this->money( (float) $it['incl'] ) . '</div>';
+		$price  = '<table class="vprice"><tr>';
+		$price .= '<td class="ex"><div class="lb">' . esc_html( $t['excl_s'] ) . '</div><div class="vl">' . $this->money( (float) $it['excl'] ) . '</div></td>';
+		$price .= '<td class="in"><div class="lb">' . esc_html( $t['incl_s'] ) . '</div><div class="vl">' . $this->money( (float) $it['incl'] ) . '</div></td>';
+		$price .= '</tr></table>';
 		if ( ! empty( $this->opt['col_carton'] ) && $it['carton'] > 0 ) {
-			$badge .= '<div class="vvat">' . esc_html( $t['per_carton'] ) . ': ' . $this->money( (float) $it['excl'] * (int) $it['carton'] ) . '</div>';
+			$price .= '<div class="vcart">' . esc_html( $t['per_carton'] ) . ': ' . $this->money( (float) $it['excl'] * (int) $it['carton'] ) . '</div>';
 		}
-		$txt .= '<table class="vfoot"><tr><td>' . implode( '<br>', $left ) . '</td><td class="r">' . $badge . '</td></tr></table>';
+		$txt .= '<table class="vfoot"><tr><td>' . $chips . '</td><td class="r">' . $price . '</td></tr></table>';
 
 		$img_td = '<td class="vimg">' . $img . '</td>';
 		$txt_td = '<td class="vtxt">' . $txt . '</td>';
@@ -710,11 +736,75 @@ body.style-vintage .doc-title { color: #3e2a1c; }
 	}
 
 	/**
+	 * Barevná tečka podle barvy vína.
+	 *
+	 * @param array<string,mixed> $it Položka.
+	 */
+	private function dot( array $it ): string {
+		if ( empty( $this->opt['wine_marks'] ) || empty( $it['wine'] ) ) {
+			return '';
+		}
+		return $this->dot_img( (string) $it['wine'] );
+	}
+
+	/** Barevná tečka jako obrázek (v PDF spolehlivě kulatá). */
+	private function dot_img( string $c ): string {
+		return '<img class="wdot" src="' . esc_attr( BOMBORA_PLE_DIR . 'assets/pdf/dot-' . sanitize_key( $c ) . '.png' ) . '" alt="">';
+	}
+
+	/**
+	 * Ikona Qvevri.
+	 *
+	 * @param array<string,mixed> $it Položka.
+	 */
+	private function qv( array $it ): string {
+		if ( empty( $this->opt['wine_marks'] ) || empty( $it['qvevri'] ) ) {
+			return '';
+		}
+		return '<img class="qv" src="' . esc_attr( BOMBORA_PLE_DIR . 'assets/pdf/qvevri.png' ) . '" alt="">';
+	}
+
+	/**
+	 * Vysvětlivky barev vín a ikony Qvevri (jen pro to, co v exportu opravdu je).
+	 *
+	 * @param array<int,array{name:string,items:array<int,array<string,mixed>>}> $groups Skupiny.
+	 */
+	private function legend( array $groups ): string {
+		if ( empty( $this->opt['wine_marks'] ) ) {
+			return '';
+		}
+		$colors = array();
+		$qv     = false;
+		foreach ( $groups as $g ) {
+			foreach ( $g['items'] as $it ) {
+				if ( ! empty( $it['wine'] ) ) {
+					$colors[ $it['wine'] ] = true;
+				}
+				$qv = $qv || ! empty( $it['qvevri'] );
+			}
+		}
+		if ( ! $colors && ! $qv ) {
+			return '';
+		}
+		$h = '';
+		foreach ( array( 'red', 'white', 'rose', 'orange' ) as $c ) {
+			if ( isset( $colors[ $c ] ) ) {
+				$h .= '<span class="it">' . $this->dot_img( $c ) . esc_html( $this->t[ 'wine_' . $c ] ) . '</span>';
+			}
+		}
+		if ( $qv ) {
+			$h .= '<span class="it"><img class="qv" src="' . esc_attr( BOMBORA_PLE_DIR . 'assets/pdf/qvevri.png' ) . '" alt=""> ' . esc_html( $this->t['qvevri'] ) . '</span>';
+		}
+		$cls = 'vintage' === $this->opt['style'] && 'catalog' === $this->opt['type'] ? 'legend vlegend' : 'legend';
+		return '<div class="' . $cls . '">' . $h . '</div>';
+	}
+
+	/**
 	 * @param array<string,mixed> $it Položka.
 	 */
 	private function list_row( array $it ): string {
 		$h  = '<table class="list"><tr><td class="img">' . $this->img( $it, 300 ) . '</td>';
-		$h .= '<td class="info">' . $this->name_html( $it ) . '<div class="pdesc">' . esc_html( Data::excerpt( $it['desc'], 330 ) ) . '</div>' . $this->params_html( $it, true ) . '</td>';
+		$h .= '<td class="info">' . $this->name_html( $it ) . ( ! empty( $this->opt['show_desc'] ) ? '<div class="pdesc">' . esc_html( Data::excerpt( $it['desc'], 330 ) ) . '</div>' : '' ) . $this->params_html( $it, true ) . '</td>';
 		$h .= '<td class="pbox"><div class="pbin">' . $this->prices_html( $it ) . '</div></td></tr></table>';
 		return $h;
 	}
@@ -725,7 +815,9 @@ body.style-vintage .doc-title { color: #3e2a1c; }
 	private function show_card( array $it ): string {
 		$h  = $this->img( $it, 520 ) . '<div class="inner">';
 		$h .= $this->name_html( $it );
-		$h .= '<div class="pdesc">' . esc_html( Data::excerpt( $it['desc'], 230 ) ) . '</div>';
+		if ( ! empty( $this->opt['show_desc'] ) ) {
+			$h .= '<div class="pdesc">' . esc_html( Data::excerpt( $it['desc'], 230 ) ) . '</div>';
+		}
 		$h .= $this->params_html( $it, true ) . '</div>';
 		$h .= '<div class="band"><table><tr><td>' . '<div class="pexcl">' . $this->money( (float) $it['excl'] ) . ' <span class="l">' . esc_html( $this->t['excl_s'] ) . '</span></div></td>';
 		$h .= '<td class="num"><div class="pincl">' . $this->money( (float) $it['incl'] ) . ' <span class="l">' . esc_html( $this->t['incl_s'] ) . '</span></div></td></tr></table></div>';

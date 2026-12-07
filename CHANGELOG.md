@@ -2,6 +2,17 @@
 
 Formát podle [Keep a Changelog](https://keepachangelog.com/cs/), verze podle [SemVer](https://semver.org/lang/cs/).
 
+## [1.4.0] - 2026-12-07
+
+### Přidáno
+- Barevná tečka podle barvy vína (červené, bílé, růžové, jantarové) a ikona Qvevri u názvu ve všech stylech, s vysvětlivkami nahoře (jen pro barvy, které v exportu jsou). Zdroj: atribut „Barva vína“ / „Typ vína“, název, kategorie. Volba při exportu.
+- *Data a ceny → Nezobrazovat v PDF*: vyloučení kategorií (vč. podkategorií) a jednotlivých produktů (vyhledávání WooCommerce) pro všechny exporty.
+- Volba „Popis produktu“ při exportu katalogu (výchozí vypnuto).
+
+### Změněno
+- Styl Vintage přepracován do vlastní podoby: fotka v oblouku (motiv gruzínské architektury), odznak „Gruzie“ s vlajkou místo razítka, nadpis kategorie s ornamentem, parametry s tečkovanými linkami, štítky objemu a kartonu, **cena bez DPH a s DPH stejně velké vedle sebe** (s DPH zvýrazněná tmavě).
+- Ve stylu Vintage se nezobrazuje parametr „Původ: Gruzie“, když je u fotky odznak Gruzie.
+
 ## [1.3.0] - 2026-12-07
 
 ### Změněno

@@ -149,6 +149,9 @@ final class Data {
 			if ( ! empty( $this->s['hide_hidden'] ) && 'hidden' === $product->get_catalog_visibility() ) {
 				continue;
 			}
+			if ( $this->excluded( $product ) ) {
+				continue;
+			}
 			if ( $product->is_type( 'variable' ) ) {
 				foreach ( $product->get_children() as $cid ) {
 					$v = wc_get_product( $cid );
@@ -170,6 +173,34 @@ final class Data {
 			}
 		}
 		return (array) apply_filters( 'bombora_ple_items', $items, $this->opt );
+	}
+
+	/** @var int[]|null Vyloučené kategorie včetně podkategorií. */
+	private $ex_cats = null;
+
+	/**
+	 * Vyloučený produkt (nastavení „Nezobrazovat v PDF“): přímo, nebo kvůli kategorii.
+	 */
+	private function excluded( \WC_Product $p ): bool {
+		$id = $p->get_id();
+		if ( in_array( $id, array_map( 'intval', (array) $this->s['exclude_prods'] ), true ) ) {
+			return true;
+		}
+		if ( null === $this->ex_cats ) {
+			$this->ex_cats = array();
+			foreach ( (array) $this->s['exclude_cats'] as $tid ) {
+				$tid             = (int) $tid;
+				$this->ex_cats[] = $tid;
+				$children        = get_term_children( $tid, 'product_cat' );
+				if ( is_array( $children ) ) {
+					$this->ex_cats = array_merge( $this->ex_cats, array_map( 'intval', $children ) );
+				}
+			}
+		}
+		if ( ! $this->ex_cats ) {
+			return false;
+		}
+		return (bool) array_intersect( $this->ex_cats, array_map( 'intval', wc_get_product_term_ids( $id, 'product_cat' ) ) );
 	}
 
 	/**
@@ -289,6 +320,8 @@ final class Data {
 			'size'       => $size,
 			'params'     => $this->params( $trp, $parent ? $tr_base : null ),
 			'georgia'    => $this->is_georgian( $trp, $desc ),
+			'wine'       => $this->wine_color( $base, $p->get_name() ),
+			'qvevri'     => $this->is_qvevri( $base, $p->get_name() ),
 			'sku'        => (string) $p->get_sku(),
 			'ean'        => $this->ean( $p, $base ),
 			'carton'     => $carton,
@@ -670,6 +703,53 @@ final class Data {
 			}
 		}
 		return (array) apply_filters( 'bombora_ple_params', $out, $p );
+	}
+
+	/**
+	 * Barva vína pro barevnou tečku: red | white | rose | orange | '' (nejde o víno).
+	 * Zdroj: atribut „Barva vína“, jinak název produktu.
+	 */
+	private function wine_color( \WC_Product $p, string $name ): string {
+		$t = '';
+		foreach ( $p->get_attributes() as $key => $attr ) {
+			if ( preg_match( '/barva|color|colour/', remove_accents( strtolower( (string) $key ) ) ) ) {
+				$t .= ' ' . $p->get_attribute( $key );
+			}
+		}
+		$t = remove_accents( strtolower( $t . ' ' . $name ) );
+		if ( ! preg_match( '/vin|wine/', $t ) && '' === trim( $t ) ) {
+			return '';
+		}
+		$map = array(
+			'orange' => '/oranz|jantar|amber|orange/',
+			'rose'   => '/ruzov|rose|rosé/',
+			'red'    => '/cerven|\bred\b/',
+			'white'  => '/\bbil|white/',
+		);
+		// Jen u vín (ne u limonád „Hroznová“ apod.).
+		if ( ! preg_match( '/vino\b|vino |wine|\bvin\b/', remove_accents( strtolower( $name ) ) ) ) {
+			return '';
+		}
+		foreach ( $map as $c => $re ) {
+			if ( preg_match( $re, $t ) ) {
+				return (string) apply_filters( 'bombora_ple_wine_color', $c, $p );
+			}
+		}
+		return '';
+	}
+
+	/** Víno z Qvevri: název, atribut „Typ vína“ nebo kategorie. */
+	private function is_qvevri( \WC_Product $p, string $name ): bool {
+		$t = $name;
+		foreach ( $p->get_attributes() as $key => $attr ) {
+			if ( preg_match( '/typ|type|vyrob|method/', remove_accents( strtolower( (string) $key ) ) ) ) {
+				$t .= ' ' . $p->get_attribute( $key );
+			}
+		}
+		foreach ( wc_get_product_terms( $p->get_id(), 'product_cat', array( 'fields' => 'slugs' ) ) as $slug ) {
+			$t .= ' ' . $slug;
+		}
+		return (bool) apply_filters( 'bombora_ple_is_qvevri', (bool) preg_match( '/[qk]vevri/i', remove_accents( $t ) ), $p );
 	}
 
 	/**

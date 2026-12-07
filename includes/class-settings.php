@@ -59,6 +59,8 @@ final class Settings {
 			'eur_missing'    => 'convert', // convert | skip.
 			'eur_rate'       => '',      // Ruční kurz CZK za 1 EUR (prázdné = z WCML).
 			'hide_hidden'    => 1,       // Vynechat produkty se skrytou viditelností v katalogu.
+			'exclude_cats'   => array(), // Kategorie, které se do PDF nikdy nedostanou (vč. podkategorií).
+			'exclude_prods'  => array(), // Produkty, které se do PDF nikdy nedostanou.
 		);
 	}
 
@@ -114,6 +116,8 @@ final class Settings {
 			$out['carton_rule']  = empty( $in['carton_rule'] ) ? 0 : 1;
 			$out['strip_brand']  = empty( $in['strip_brand'] ) ? 0 : 1;
 			$out['hide_hidden']  = empty( $in['hide_hidden'] ) ? 0 : 1;
+			$out['exclude_cats']  = ( isset( $in['exclude_cats'] ) && is_array( $in['exclude_cats'] ) ) ? array_values( array_filter( array_map( 'absint', $in['exclude_cats'] ) ) ) : array();
+			$out['exclude_prods'] = ( isset( $in['exclude_prods'] ) && is_array( $in['exclude_prods'] ) ) ? array_values( array_filter( array_map( 'absint', $in['exclude_prods'] ) ) ) : array();
 			$bs                  = isset( $in['brand_source'] ) ? (string) $in['brand_source'] : 'auto';
 			$out['brand_source'] = preg_match( '/^(auto|none|tax:[a-z0-9_\-]+|attr:[a-z0-9_\-]+)$/', $bs ) ? $bs : 'auto';
 			$ss                  = isset( $in['size_source'] ) ? (string) $in['size_source'] : 'auto';
@@ -149,6 +153,8 @@ final class Settings {
 			'cover'      => 1,
 			'cat_break'  => 0,
 			'stamp'      => 1,
+			'show_desc'  => 0,
+			'wine_marks' => 1,
 			'valid_from' => wp_date( 'Y-m-d' ),
 		);
 	}
@@ -171,7 +177,7 @@ final class Settings {
 		$out['stock']    = ( isset( $in['stock'] ) && 'all' === $in['stock'] ) ? 'all' : 'instock';
 		$out['cats']     = ( isset( $in['cats'] ) && is_array( $in['cats'] ) ) ? array_values( array_filter( array_map( 'absint', $in['cats'] ) ) ) : array();
 		$out['sort']     = ( isset( $in['sort'] ) && in_array( $in['sort'], array( 'brand', 'name', 'menu' ), true ) ) ? $in['sort'] : $d['sort'];
-		foreach ( array( 'group', 'col_size', 'col_sku', 'col_ean', 'col_vat', 'col_carton', 'cover', 'cat_break', 'stamp' ) as $k ) {
+		foreach ( array( 'group', 'col_size', 'col_sku', 'col_ean', 'col_vat', 'col_carton', 'cover', 'cat_break', 'stamp', 'show_desc', 'wine_marks' ) as $k ) {
 			$out[ $k ] = empty( $in[ $k ] ) ? 0 : 1;
 		}
 		$date              = isset( $in['valid_from'] ) ? (string) $in['valid_from'] : '';

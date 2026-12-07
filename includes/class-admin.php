@@ -64,6 +64,9 @@ final class Admin {
 			return;
 		}
 		wp_enqueue_media();
+		// Výběr produktů k vyloučení (nativní vyhledávání WooCommerce).
+		wp_enqueue_script( 'wc-enhanced-select' );
+		wp_enqueue_style( 'woocommerce_admin_styles' );
 		wp_enqueue_style( 'bombora-ple-admin', BOMBORA_PLE_URL . 'assets/admin.css', array(), BOMBORA_PLE_VERSION );
 		wp_enqueue_script( 'bombora-ple-admin', BOMBORA_PLE_URL . 'assets/admin.js', array( 'jquery' ), BOMBORA_PLE_VERSION, true );
 	}
@@ -162,7 +165,7 @@ final class Admin {
 						<p>
 							<label><input type="checkbox" name="cover" value="1" <?php checked( 1, (int) $o['cover'] ); ?>> Titulní strana (logo, kontakty, web)</label><br>
 							<label><input type="checkbox" name="cat_break" value="1" <?php checked( 1, (int) $o['cat_break'] ); ?>> Každá kategorie na nové straně</label><br>
-							<label><input type="checkbox" name="stamp" value="1" <?php checked( 1, (int) $o['stamp'] ); ?>> Razítko „Made in Georgia“ (styl Vintage, jen u produktů z Gruzie)</label>
+							<label><input type="checkbox" name="stamp" value="1" <?php checked( 1, (int) $o['stamp'] ); ?>> Odznak „Gruzie“ s vlajkou u fotky (styl Vintage, jen u produktů z Gruzie)</label>
 						</p>
 					</div>
 				</div>
@@ -198,6 +201,8 @@ final class Admin {
 							<br><label style="margin-top:8px"><input type="checkbox" name="group" value="1" <?php checked( 1, (int) $o['group'] ); ?>> Seskupit podle kategorií</label>
 						</td></tr>
 						<tr><th>Doplňkové údaje</th><td>
+							<label><input type="checkbox" name="show_desc" value="1" <?php checked( 1, (int) $o['show_desc'] ); ?>> Popis produktu (katalog)</label>
+							<label><input type="checkbox" name="wine_marks" value="1" <?php checked( 1, (int) $o['wine_marks'] ); ?>> Barevná tečka podle barvy vína + ikona Qvevri</label>
 							<label><input type="checkbox" name="col_size" value="1" <?php checked( 1, (int) $o['col_size'] ); ?>> Objem / hmotnost zvlášť (ne v názvu)</label>
 							<label><input type="checkbox" name="col_ean" value="1" <?php checked( 1, (int) $o['col_ean'] ); ?>> EAN</label>
 							<label><input type="checkbox" name="col_sku" value="1" <?php checked( 1, (int) $o['col_sku'] ); ?>> Kód (SKU)</label>
@@ -400,6 +405,28 @@ final class Admin {
 				</table>
 			</div>
 			<div class="bple-card">
+				<h2>Nezobrazovat v PDF</h2>
+				<p class="description">Platí pro všechny exporty (ceník i katalog, všechny jazyky).</p>
+				<table class="form-table">
+					<tr><th scope="row">Kategorie</th><td>
+						<div class="bple-carton-cats"><?php self::exclude_cat_inputs( (array) $s['exclude_cats'] ); ?></div>
+						<p class="description">Vyloučí i podkategorie a produkty, které jsou v ní (i když mají další kategorii).</p>
+					</td></tr>
+					<tr><th scope="row"><label for="bple-exprods">Produkty</label></th><td>
+						<select id="bple-exprods" class="wc-product-search" multiple="multiple" style="width:100%;max-width:520px" name="<?php echo esc_attr( $n ); ?>[exclude_prods][]" data-placeholder="Hledat produkt…" data-action="woocommerce_json_search_products_and_variations">
+							<?php
+							foreach ( (array) $s['exclude_prods'] as $pid ) {
+								$pr = wc_get_product( (int) $pid );
+								if ( $pr ) {
+									echo '<option value="' . (int) $pid . '" selected="selected">' . esc_html( wp_strip_all_tags( $pr->get_formatted_name() ) ) . '</option>';
+								}
+							}
+							?>
+						</select>
+					</td></tr>
+				</table>
+			</div>
+			<div class="bple-card">
 				<h2>Značka a název</h2>
 				<table class="form-table">
 					<tr><th scope="row"><label for="bple-brand">Zdroj značky</label></th><td>
@@ -455,6 +482,47 @@ final class Admin {
 			</form>
 		</div>
 		<?php
+	}
+
+	/**
+	 * Zaškrtávací strom kategorií k vyloučení.
+	 *
+	 * @param int[] $sel Vybrané.
+	 */
+	private static function exclude_cat_inputs( array $sel ): void {
+		$switched = false;
+		if ( I18n::has_wpml() ) {
+			$prev = I18n::current_lang();
+			do_action( 'wpml_switch_language', I18n::default_lang() );
+			$switched = true;
+		}
+		$terms = get_terms( array( 'taxonomy' => 'product_cat', 'hide_empty' => false ) );
+		if ( $switched ) {
+			do_action( 'wpml_switch_language', $prev );
+		}
+		if ( is_wp_error( $terms ) ) {
+			return;
+		}
+		$by_parent = array();
+		foreach ( $terms as $t ) {
+			$by_parent[ (int) $t->parent ][] = $t;
+		}
+		$n    = Settings::OPT;
+		$sel  = array_map( 'intval', $sel );
+		$walk = static function ( int $parent, int $depth ) use ( &$walk, $by_parent, $sel, $n ) {
+			foreach ( $by_parent[ $parent ] ?? array() as $t ) {
+				printf(
+					'<label style="padding-left:%1$dpx"><input type="checkbox" name="%2$s[exclude_cats][]" value="%3$d" %4$s> %5$s</label>',
+					(int) ( $depth * 18 ),
+					esc_attr( $n ),
+					(int) $t->term_id,
+					checked( in_array( (int) $t->term_id, $sel, true ), true, false ),
+					esc_html( html_entity_decode( $t->name, ENT_QUOTES, 'UTF-8' ) )
+				);
+				$walk( (int) $t->term_id, $depth + 1 );
+			}
+		};
+		$walk( 0, 0 );
 	}
 
 	/**
