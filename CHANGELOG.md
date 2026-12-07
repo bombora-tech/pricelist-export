@@ -2,6 +2,11 @@
 
 Formát podle [Keep a Changelog](https://keepachangelog.com/cs/), verze podle [SemVer](https://semver.org/lang/cs/).
 
+## [1.5.2] - 2026-12-07
+
+### Změněno
+- Štítek „Nejprodávanější“ už nepřekrývá fotku: je to malý štítek vedle značky (světle zlatý s hvězdičkou), stejně v katalogu, ve stylu Vintage i v tabulce.
+
 ## [1.5.1] - 2026-12-07
 
 ### Opraveno
