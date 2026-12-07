@@ -1,0 +1,522 @@
+<?php
+/**
+ * Administrace: Bombora → Ceník PDF (záložky Export / Firma a vzhled / Data a ceny).
+ *
+ * @package Bombora\PricelistExport
+ */
+
+namespace Bombora\PricelistExport;
+
+defined( 'ABSPATH' ) || exit;
+
+final class Admin {
+
+	public const PAGE  = 'bombora-pricelist';
+	public const GROUP = 'bombora_ple';
+	public const PURGE = 'bombora_ple_purge';
+
+	public static function init(): void {
+		add_action( 'admin_menu', array( __CLASS__, 'menu' ), 99 );
+		add_action( 'admin_init', array( __CLASS__, 'register' ) );
+		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'assets' ) );
+		add_action( 'admin_post_' . self::PURGE, array( __CLASS__, 'purge' ) );
+		add_filter( 'option_page_capability_' . self::GROUP, array( __CLASS__, 'cap' ) );
+		add_filter( 'plugin_action_links_' . plugin_basename( BOMBORA_PLE_FILE ), array( __CLASS__, 'links' ) );
+	}
+
+	public static function cap(): string {
+		return Exporter::CAP;
+	}
+
+	public static function url( string $tab = '' ): string {
+		return admin_url( 'admin.php?page=' . self::PAGE . ( $tab ? '&tab=' . $tab : '' ) );
+	}
+
+	/**
+	 * @param string[] $links Odkazy.
+	 * @return string[]
+	 */
+	public static function links( array $links ): array {
+		array_unshift( $links, '<a href="' . esc_url( self::url() ) . '">Export ceníku</a>' );
+		return $links;
+	}
+
+	public static function menu(): void {
+		global $admin_page_hooks;
+		$parent = ! empty( $admin_page_hooks['bombora'] ) ? 'bombora' : 'woocommerce';
+		add_submenu_page( $parent, 'Ceník PDF', 'Ceník PDF', Exporter::CAP, self::PAGE, array( __CLASS__, 'render' ) );
+	}
+
+	public static function register(): void {
+		register_setting(
+			self::GROUP,
+			Settings::OPT,
+			array(
+				'type'              => 'array',
+				'sanitize_callback' => array( Settings::class, 'sanitize' ),
+				'default'           => array(),
+			)
+		);
+	}
+
+	public static function assets( string $hook ): void {
+		if ( false === strpos( $hook, self::PAGE ) ) {
+			return;
+		}
+		wp_enqueue_media();
+		wp_enqueue_style( 'bombora-ple-admin', BOMBORA_PLE_URL . 'assets/admin.css', array(), BOMBORA_PLE_VERSION );
+		wp_enqueue_script( 'bombora-ple-admin', BOMBORA_PLE_URL . 'assets/admin.js', array( 'jquery' ), BOMBORA_PLE_VERSION, true );
+	}
+
+	public static function purge(): void {
+		if ( ! current_user_can( Exporter::CAP ) ) {
+			wp_die( '', 403 );
+		}
+		check_admin_referer( self::PURGE );
+		Images::purge_tmp( true );
+		wp_safe_redirect( add_query_arg( 'ple-msg', 'purged', self::url( 'data' ) ) );
+		exit;
+	}
+
+	public static function render(): void {
+		if ( ! current_user_can( Exporter::CAP ) ) {
+			return;
+		}
+		$tab  = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : 'export'; // phpcs:ignore WordPress.Security.NonceVerification
+		$tabs = array(
+			'export'  => 'Export',
+			'company' => 'Firma a vzhled',
+			'data'    => 'Data a ceny',
+		);
+		if ( ! isset( $tabs[ $tab ] ) ) {
+			$tab = 'export';
+		}
+		echo '<div class="wrap bple"><h1>Ceník PDF <span class="bple-ver">v' . esc_html( BOMBORA_PLE_VERSION ) . '</span></h1>';
+		if ( isset( $_GET['ple-msg'] ) && 'purged' === $_GET['ple-msg'] ) { // phpcs:ignore WordPress.Security.NonceVerification
+			echo '<div class="notice notice-success is-dismissible"><p>Mezipaměť obrázků byla smazána.</p></div>';
+		}
+		if ( isset( $_GET['settings-updated'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
+			echo '<div class="notice notice-success is-dismissible"><p>Nastavení uloženo.</p></div>';
+		}
+		echo '<nav class="nav-tab-wrapper">';
+		foreach ( $tabs as $k => $label ) {
+			printf( '<a href="%s" class="nav-tab %s">%s</a>', esc_url( self::url( $k ) ), $k === $tab ? 'nav-tab-active' : '', esc_html( $label ) );
+		}
+		echo '</nav>';
+
+		if ( 'company' === $tab ) {
+			self::tab_company();
+		} elseif ( 'data' === $tab ) {
+			self::tab_data();
+		} else {
+			self::tab_export();
+		}
+		echo '</div>';
+	}
+
+	/* ------------------------------------------------------------------ */
+
+	private static function tab_export(): void {
+		$o = get_user_meta( get_current_user_id(), Settings::USER_META, true );
+		$o = wp_parse_args( is_array( $o ) ? $o : array(), Settings::export_defaults() );
+		// Datum platnosti vždy dnešní, pokud uživatel nezadá jiné.
+		$o['valid_from'] = wp_date( 'Y-m-d' );
+
+		$langs = I18n::languages();
+		if ( ! isset( $langs[ $o['lang'] ] ) ) {
+			$o['lang'] = I18n::default_lang();
+		}
+		$s = Settings::get();
+		?>
+		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="bple-export">
+			<input type="hidden" name="action" value="<?php echo esc_attr( Exporter::ACTION ); ?>">
+			<?php wp_nonce_field( Exporter::ACTION ); ?>
+
+			<div class="bple-grid">
+				<div class="bple-card">
+					<h2>1. Typ exportu</h2>
+					<label class="bple-choice"><input type="radio" name="type" value="table" <?php checked( 'table', $o['type'] ); ?>>
+						<span><strong>Ceník – tabulka</strong><em>Značka, název / popis, počet v kartonu, cena bez DPH a s DPH.</em></span></label>
+					<label class="bple-choice"><input type="radio" name="type" value="catalog" <?php checked( 'catalog', $o['type'] ); ?>>
+						<span><strong>Katalog s fotkami</strong><em>Foto, značka / název, popis, počet v kartonu, cena bez a s DPH.</em></span></label>
+
+					<div class="bple-styles" data-show-for="catalog">
+						<h3>Styl katalogu</h3>
+						<?php
+						$styles = array(
+							'grid'     => array( 'Mřížka', '3 produkty vedle sebe, kompaktní karty' ),
+							'list'     => array( 'Řádky', '1 produkt na řádek, delší popis, cena vpravo' ),
+							'showcase' => array( 'Prezentace', '2 produkty vedle sebe, velké foto, barevný cenový pruh' ),
+						);
+						foreach ( $styles as $k => $st ) {
+							printf(
+								'<label class="bple-style"><input type="radio" name="style" value="%1$s" %2$s><span class="bple-thumb bple-thumb-%1$s"><i></i><i></i><i></i><i></i><i></i><i></i></span><strong>%3$s</strong><em>%4$s</em></label>',
+								esc_attr( $k ),
+								checked( $k, $o['style'], false ),
+								esc_html( $st[0] ),
+								esc_html( $st[1] )
+							);
+						}
+						?>
+						<p>
+							<label><input type="checkbox" name="cover" value="1" <?php checked( 1, (int) $o['cover'] ); ?>> Titulní strana (logo, kontakty, web)</label><br>
+							<label><input type="checkbox" name="cat_break" value="1" <?php checked( 1, (int) $o['cat_break'] ); ?>> Každá kategorie na nové straně</label>
+						</p>
+					</div>
+				</div>
+
+				<div class="bple-card">
+					<h2>2. Jazyk, měna, sklad</h2>
+					<table class="form-table bple-ft">
+						<tr><th>Jazyk</th><td>
+							<?php foreach ( $langs as $code => $label ) : ?>
+								<label class="bple-pill"><input type="radio" name="lang" value="<?php echo esc_attr( $code ); ?>" <?php checked( $code, $o['lang'] ); ?>> <?php echo esc_html( strtoupper( $code ) . ' – ' . $label ); ?></label>
+							<?php endforeach; ?>
+							<?php if ( ! I18n::has_wpml() ) : ?>
+								<p class="description">WPML není aktivní – export jen v jazyce webu.</p>
+							<?php endif; ?>
+						</td></tr>
+						<tr><th>Měna</th><td>
+							<label class="bple-pill"><input type="radio" name="currency" value="CZK" <?php checked( 'CZK', $o['currency'] ); ?>> CZK</label>
+							<label class="bple-pill"><input type="radio" name="currency" value="EUR" <?php checked( 'EUR', $o['currency'] ); ?>> EUR</label>
+							<p class="description">EUR = pevné ceny z WCML; produkty bez pevné ceny: <?php echo 'skip' === $s['eur_missing'] ? 'vynechat' : 'přepočet kurzem ' . esc_html( self::rate_label() ); ?> (<a href="<?php echo esc_url( self::url( 'data' ) ); ?>">změnit</a>).</p>
+						</td></tr>
+						<tr><th>Produkty</th><td>
+							<label class="bple-pill"><input type="radio" name="stock" value="instock" <?php checked( 'instock', $o['stock'] ); ?>> Jen skladem</label>
+							<label class="bple-pill"><input type="radio" name="stock" value="all" <?php checked( 'all', $o['stock'] ); ?>> Všechny</label>
+							<p class="description">U „Všechny“ jsou nedostupné produkty označené „Není skladem“.<?php echo ! empty( $s['carton_rule'] ) ? ' Méně než celý karton skladem = není skladem.' : ''; ?></p>
+						</td></tr>
+						<tr><th>Platný od</th><td><input type="date" name="valid_from" value="<?php echo esc_attr( $o['valid_from'] ); ?>"></td></tr>
+						<tr><th>Řazení</th><td>
+							<select name="sort">
+								<option value="brand" <?php selected( 'brand', $o['sort'] ); ?>>Značka, pak název</option>
+								<option value="name" <?php selected( 'name', $o['sort'] ); ?>>Název</option>
+								<option value="menu" <?php selected( 'menu', $o['sort'] ); ?>>Pořadí z e-shopu</option>
+							</select>
+							<br><label style="margin-top:8px"><input type="checkbox" name="group" value="1" <?php checked( 1, (int) $o['group'] ); ?>> Seskupit podle kategorií</label>
+						</td></tr>
+						<tr><th>Doplňkové údaje</th><td>
+							<label><input type="checkbox" name="col_ean" value="1" <?php checked( 1, (int) $o['col_ean'] ); ?>> EAN</label>
+							<label><input type="checkbox" name="col_sku" value="1" <?php checked( 1, (int) $o['col_sku'] ); ?>> Kód (SKU)</label>
+							<label data-show-for="table"><input type="checkbox" name="col_vat" value="1" <?php checked( 1, (int) $o['col_vat'] ); ?>> Sazba DPH</label>
+							<label><input type="checkbox" name="col_carton" value="1" <?php checked( 1, (int) $o['col_carton'] ); ?>> Cena za karton</label>
+						</td></tr>
+					</table>
+				</div>
+
+				<div class="bple-card bple-cats">
+					<h2>3. Kategorie</h2>
+					<p class="description">Nic nezaškrtnuto = všechny kategorie. Podkategorie se zahrnou automaticky.</p>
+					<p><a href="#" class="bple-all">Vybrat vše</a> · <a href="#" class="bple-none">Zrušit výběr</a></p>
+					<div class="bple-catlist"><?php self::cat_checkboxes( (array) $o['cats'] ); ?></div>
+				</div>
+			</div>
+
+			<p class="bple-actions">
+				<button type="submit" class="button button-primary button-hero" name="download" value="1"><span class="dashicons dashicons-pdf"></span> Stáhnout PDF</button>
+				<button type="submit" class="button button-hero" name="preview" value="1" formtarget="_blank">Náhled (HTML)</button>
+				<span class="description">Katalog s fotkami může u stovek produktů trvat i desítky sekund (první export připraví náhledy fotek, další jsou rychlejší).</span>
+			</p>
+		</form>
+		<?php
+	}
+
+	private static function rate_label(): string {
+		$r = Data::eur_rate();
+		return $r > 0 ? number_format( $r, 3, ',', ' ' ) . ' Kč/€' : '(kurz není nastaven)';
+	}
+
+	/**
+	 * Zaškrtávací seznam kategorií (výchozí jazyk), hierarchicky.
+	 *
+	 * @param int[] $sel Vybrané.
+	 */
+	private static function cat_checkboxes( array $sel ): void {
+		$switched = false;
+		if ( I18n::has_wpml() ) {
+			$prev = I18n::current_lang();
+			do_action( 'wpml_switch_language', I18n::default_lang() );
+			$switched = true;
+		}
+		$terms = get_terms(
+			array(
+				'taxonomy'   => 'product_cat',
+				'hide_empty' => false,
+				'orderby'    => 'meta_value_num',
+				'meta_key'   => 'order', // phpcs:ignore WordPress.DB.SlowDBQuery
+			)
+		);
+		if ( is_wp_error( $terms ) || ! $terms ) {
+			$terms = get_terms( array( 'taxonomy' => 'product_cat', 'hide_empty' => false ) );
+		}
+		if ( $switched ) {
+			do_action( 'wpml_switch_language', $prev );
+		}
+		if ( is_wp_error( $terms ) || ! $terms ) {
+			echo '<p>Žádné kategorie.</p>';
+			return;
+		}
+		$by_parent = array();
+		foreach ( $terms as $t ) {
+			$by_parent[ (int) $t->parent ][] = $t;
+		}
+		$walk = static function ( int $parent, int $depth ) use ( &$walk, $by_parent, $sel ) {
+			if ( empty( $by_parent[ $parent ] ) ) {
+				return;
+			}
+			foreach ( $by_parent[ $parent ] as $t ) {
+				printf(
+					'<label style="padding-left:%1$dpx"><input type="checkbox" name="cats[]" value="%2$d" %3$s> %4$s <span class="count">(%5$d)</span></label>',
+					(int) ( $depth * 18 ),
+					(int) $t->term_id,
+					checked( in_array( (int) $t->term_id, $sel, true ), true, false ),
+					esc_html( html_entity_decode( $t->name, ENT_QUOTES, 'UTF-8' ) ),
+					(int) $t->count
+				);
+				$walk( (int) $t->term_id, $depth + 1 );
+			}
+		};
+		$walk( 0, 0 );
+	}
+
+	/* ------------------------------------------------------------------ */
+
+	private static function field( string $k, string $label, string $help = '', string $type = 'text' ): void {
+		$s = Settings::get();
+		printf(
+			'<tr><th scope="row"><label for="bple-%1$s">%2$s</label></th><td><input type="%3$s" id="bple-%1$s" name="%4$s[%1$s]" value="%5$s" class="regular-text">%6$s</td></tr>',
+			esc_attr( $k ),
+			esc_html( $label ),
+			esc_attr( $type ),
+			esc_attr( Settings::OPT ),
+			esc_attr( (string) $s[ $k ] ),
+			$help ? '<p class="description">' . wp_kses_post( $help ) . '</p>' : ''
+		);
+	}
+
+	private static function tab_company(): void {
+		$s    = Settings::get();
+		$n    = Settings::OPT;
+		$logo = $s['logo_id'] ? wp_get_attachment_image_url( (int) $s['logo_id'], 'medium' ) : '';
+		?>
+		<form method="post" action="options.php" class="bple-settings">
+			<?php settings_fields( self::GROUP ); ?>
+			<input type="hidden" name="<?php echo esc_attr( $n ); ?>[_tab]" value="company">
+			<div class="bple-card">
+				<h2>Logo a firma</h2>
+				<table class="form-table">
+					<tr><th scope="row">Logo</th><td>
+						<div class="bple-logo-prev"><?php echo $logo ? '<img src="' . esc_url( $logo ) . '" alt="">' : '<span>Bez loga se zobrazí název firmy.</span>'; ?></div>
+						<input type="hidden" name="<?php echo esc_attr( $n ); ?>[logo_id]" id="bple-logo-id" value="<?php echo (int) $s['logo_id']; ?>">
+						<button type="button" class="button" id="bple-logo-pick">Vybrat logo</button>
+						<button type="button" class="button-link-delete" id="bple-logo-clear" <?php echo $s['logo_id'] ? '' : 'style="display:none"'; ?>>Odebrat</button>
+						<p class="description">PNG s průhledností, JPG, WebP nebo SVG. Doporučeno na šířku, alespoň 600 px.</p>
+					</td></tr>
+					<?php
+					self::field( 'company', 'Název firmy' );
+					?>
+					<tr><th scope="row"><label for="bple-address">Adresa</label></th><td><textarea id="bple-address" name="<?php echo esc_attr( $n ); ?>[address]" rows="3" class="regular-text"><?php echo esc_textarea( $s['address'] ); ?></textarea></td></tr>
+					<?php
+					self::field( 'ico', 'IČO' );
+					self::field( 'dic', 'DIČ' );
+					self::field( 'contact_person', 'Kontaktní osoba', 'Nepovinné.' );
+					self::field( 'phone', 'Telefon' );
+					self::field( 'email', 'E-mail', '', 'email' );
+					self::field( 'web', 'Web pro velkoobchodní nákup', 'Zobrazí se výrazně v hlavičce („Objednávky online“) a v zápatí, např. www.geogastro.eu.' );
+					self::field( 'bank_czk', 'Bankovní účet (CZK)', 'Nepovinné – zobrazí se v ceníku v CZK.' );
+					self::field( 'bank_eur', 'Bankovní účet / IBAN (EUR)', 'Nepovinné – zobrazí se v ceníku v EUR.' );
+					?>
+				</table>
+			</div>
+			<div class="bple-card">
+				<h2>Poznámka pod ceníkem</h2>
+				<table class="form-table">
+					<tr><th scope="row"><label for="bple-note_cs">Česky</label></th><td><textarea id="bple-note_cs" name="<?php echo esc_attr( $n ); ?>[note_cs]" rows="3" class="large-text"><?php echo esc_textarea( $s['note_cs'] ); ?></textarea></td></tr>
+					<tr><th scope="row"><label for="bple-note_en">Anglicky</label></th><td><textarea id="bple-note_en" name="<?php echo esc_attr( $n ); ?>[note_en]" rows="3" class="large-text"><?php echo esc_textarea( $s['note_en'] ); ?></textarea>
+						<p class="description"><code>%web%</code> = web z nastavení výše. Prázdné = bez poznámky.</p></td></tr>
+				</table>
+			</div>
+			<div class="bple-card">
+				<h2>Barvy</h2>
+				<table class="form-table">
+					<?php
+					self::field( 'accent', 'Hlavní barva', 'Nadpisy, hlavička tabulky, cenový pruh.', 'color' );
+					self::field( 'accent_text', 'Text na hlavní barvě', '', 'color' );
+					?>
+				</table>
+			</div>
+			<?php submit_button( 'Uložit nastavení' ); ?>
+		</form>
+		<?php
+	}
+
+	private static function tab_data(): void {
+		$s = Settings::get();
+		$n = Settings::OPT;
+
+		// Možné zdroje značky.
+		$brand_opts = array(
+			'auto' => 'Automaticky (Značky WooCommerce, atribut Značka/Výrobce)',
+			'none' => 'Nezobrazovat značku',
+		);
+		foreach ( get_object_taxonomies( 'product', 'objects' ) as $tax ) {
+			if ( in_array( $tax->name, array( 'product_type', 'product_visibility', 'product_shipping_class', 'product_cat', 'product_tag', 'translation_priority' ), true ) ) {
+				continue;
+			}
+			$key                = 0 === strpos( $tax->name, 'pa_' ) ? 'attr:' . $tax->name : 'tax:' . $tax->name;
+			$brand_opts[ $key ] = ( 0 === strpos( $tax->name, 'pa_' ) ? 'Atribut: ' : 'Taxonomie: ' ) . $tax->label . ' (' . $tax->name . ')';
+		}
+		?>
+		<form method="post" action="options.php" class="bple-settings">
+			<?php settings_fields( self::GROUP ); ?>
+			<input type="hidden" name="<?php echo esc_attr( $n ); ?>[_tab]" value="data">
+			<div class="bple-card">
+				<h2>Počet kusů v kartonu</h2>
+				<p>Pořadí zdrojů: 1) meta pole níže → 2) krok množství produktu (filtr <code>woocommerce_quantity_input_args</code>, tedy stejný krok jako v košíku) → 3) známá pole pluginů pro množství → 4) výchozí počet podle kategorie.</p>
+				<table class="form-table">
+					<tr><th scope="row"><label for="bple-carton_meta">Meta klíč (nepovinné)</label></th><td>
+						<input type="text" id="bple-carton_meta" name="<?php echo esc_attr( $n ); ?>[carton_meta]" value="<?php echo esc_attr( $s['carton_meta'] ); ?>" class="regular-text code" placeholder="např. _carton_qty">
+					</td></tr>
+					<tr><th scope="row">Výchozí počet podle kategorie</th><td>
+						<div class="bple-carton-cats"><?php self::carton_cat_inputs( (array) $s['carton_cats'] ); ?></div>
+						<p class="description">Použije se, jen když produkt nemá vlastní krok množství. Nejbližší (nejhlubší) kategorie má přednost.</p>
+					</td></tr>
+					<tr><th scope="row">Pravidlo skladu</th><td>
+						<label><input type="checkbox" name="<?php echo esc_attr( $n ); ?>[carton_rule]" value="1" <?php checked( 1, (int) $s['carton_rule'] ); ?>> Méně kusů skladem než celý karton = není skladem</label>
+					</td></tr>
+				</table>
+			</div>
+			<div class="bple-card">
+				<h2>Značka a název</h2>
+				<table class="form-table">
+					<tr><th scope="row"><label for="bple-brand">Zdroj značky</label></th><td>
+						<select id="bple-brand" name="<?php echo esc_attr( $n ); ?>[brand_source]">
+							<?php foreach ( $brand_opts as $k => $label ) : ?>
+								<option value="<?php echo esc_attr( $k ); ?>" <?php selected( $k, $s['brand_source'] ); ?>><?php echo esc_html( $label ); ?></option>
+							<?php endforeach; ?>
+						</select>
+					</td></tr>
+					<tr><th scope="row">Název</th><td>
+						<label><input type="checkbox" name="<?php echo esc_attr( $n ); ?>[strip_brand]" value="1" <?php checked( 1, (int) $s['strip_brand'] ); ?>> Ve sloupci „Název / popis“ vynechat značku ze začátku názvu</label>
+						<p class="description">„Khareba Saperavi – suché červené víno – 0,75 l“ → značka „Khareba“, název „Saperavi – suché červené víno – 0,75 l“.</p>
+					</td></tr>
+					<tr><th scope="row">Viditelnost</th><td>
+						<label><input type="checkbox" name="<?php echo esc_attr( $n ); ?>[hide_hidden]" value="1" <?php checked( 1, (int) $s['hide_hidden'] ); ?>> Vynechat produkty se skrytou viditelností v katalogu</label>
+					</td></tr>
+				</table>
+			</div>
+			<div class="bple-card">
+				<h2>Ceny v EUR</h2>
+				<table class="form-table">
+					<tr><th scope="row">Bez pevné EUR ceny</th><td>
+						<label><input type="radio" name="<?php echo esc_attr( $n ); ?>[eur_missing]" value="convert" <?php checked( 'convert', $s['eur_missing'] ); ?>> Přepočítat kurzem</label> &nbsp;
+						<label><input type="radio" name="<?php echo esc_attr( $n ); ?>[eur_missing]" value="skip" <?php checked( 'skip', $s['eur_missing'] ); ?>> Produkt v EUR exportu vynechat</label>
+					</td></tr>
+					<tr><th scope="row"><label for="bple-eur_rate">Kurz (Kč za 1 €)</label></th><td>
+						<input type="text" id="bple-eur_rate" name="<?php echo esc_attr( $n ); ?>[eur_rate]" value="<?php echo esc_attr( $s['eur_rate'] ); ?>" class="small-text" placeholder="25,00">
+						<p class="description">Prázdné = kurz z WooCommerce Multilingual. Aktuálně: <?php echo esc_html( self::rate_label() ); ?>.</p>
+					</td></tr>
+				</table>
+			</div>
+			<?php submit_button( 'Uložit nastavení' ); ?>
+		</form>
+
+		<div class="bple-card">
+			<h2>Kontrola dat</h2>
+			<?php self::diagnostics(); ?>
+			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="margin-top:12px">
+				<input type="hidden" name="action" value="<?php echo esc_attr( self::PURGE ); ?>">
+				<?php wp_nonce_field( self::PURGE ); ?>
+				<button class="button">Smazat mezipaměť obrázků</button>
+				<span class="description">Zmenšené fotky se po změně obrázku vytvoří znovu automaticky; mazat je potřeba jen při potížích.</span>
+			</form>
+		</div>
+		<?php
+	}
+
+	/**
+	 * @param array<int,int> $vals Hodnoty.
+	 */
+	private static function carton_cat_inputs( array $vals ): void {
+		$switched = false;
+		if ( I18n::has_wpml() ) {
+			$prev = I18n::current_lang();
+			do_action( 'wpml_switch_language', I18n::default_lang() );
+			$switched = true;
+		}
+		$terms = get_terms( array( 'taxonomy' => 'product_cat', 'hide_empty' => false ) );
+		if ( $switched ) {
+			do_action( 'wpml_switch_language', $prev );
+		}
+		if ( is_wp_error( $terms ) ) {
+			return;
+		}
+		$by_parent = array();
+		foreach ( $terms as $t ) {
+			$by_parent[ (int) $t->parent ][] = $t;
+		}
+		$n    = Settings::OPT;
+		$walk = static function ( int $parent, int $depth ) use ( &$walk, $by_parent, $vals, $n ) {
+			foreach ( $by_parent[ $parent ] ?? array() as $t ) {
+				printf(
+					'<label style="padding-left:%1$dpx"><input type="number" min="0" step="1" name="%2$s[carton_cats][%3$d]" value="%4$s" class="small-text" placeholder="–"> %5$s</label>',
+					(int) ( $depth * 18 ),
+					esc_attr( $n ),
+					(int) $t->term_id,
+					! empty( $vals[ $t->term_id ] ) ? (int) $vals[ $t->term_id ] : '',
+					esc_html( html_entity_decode( $t->name, ENT_QUOTES, 'UTF-8' ) )
+				);
+				$walk( (int) $t->term_id, $depth + 1 );
+			}
+		};
+		$walk( 0, 0 );
+	}
+
+	/** Přehled: kolik produktů má počet v kartonu, cenu v EUR a značku. */
+	private static function diagnostics(): void {
+		if ( empty( $_GET['check'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
+			echo '<p>Zkontroluje všechny produkty: odkud se bere počet v kartonu, kterým chybí, kolik má pevnou cenu v EUR a značku.</p>';
+			echo '<p><a class="button" href="' . esc_url( add_query_arg( 'check', 1, self::url( 'data' ) ) ) . '">Spustit kontrolu</a></p>';
+			return;
+		}
+		$opt          = Settings::export_defaults();
+		$opt['stock'] = 'all';
+		$data         = new Data( $opt );
+		$items        = $data->items();
+		$no_carton    = array();
+		$no_brand     = 0;
+		$eur_fixed    = 0;
+		foreach ( $items as $it ) {
+			if ( $it['carton'] < 1 ) {
+				$no_carton[] = $it;
+			}
+			if ( '' === $it['brand'] ) {
+				++$no_brand;
+			}
+			if ( '1' === (string) get_post_meta( $it['id'], '_wcml_custom_prices_status', true ) && '' !== (string) get_post_meta( $it['id'], '_price_EUR', true ) ) {
+				++$eur_fixed;
+			}
+		}
+		$labels = array(
+			'quantity_step' => 'krok množství (jako v košíku)',
+			'category'      => 'výchozí počet kategorie',
+			'unknown'       => 'neznámý',
+		);
+		echo '<table class="widefat striped" style="max-width:720px"><tbody>';
+		echo '<tr><th>Produktů s cenou (vč. nedostupných)</th><td><strong>' . count( $items ) . '</strong></td></tr>';
+		foreach ( $data->carton_sources as $src => $cnt ) {
+			$label = $labels[ $src ] ?? ( 0 === strpos( $src, 'meta:' ) ? 'meta pole ' . substr( $src, 5 ) : $src );
+			echo '<tr><th>Karton – zdroj: ' . esc_html( $label ) . '</th><td>' . (int) $cnt . '</td></tr>';
+		}
+		echo '<tr><th>Bez značky</th><td>' . (int) $no_brand . '</td></tr>';
+		echo '<tr><th>S pevnou cenou v EUR (WCML)</th><td>' . (int) $eur_fixed . '</td></tr>';
+		echo '</tbody></table>';
+		if ( $no_carton ) {
+			echo '<h3>Produkty bez počtu v kartonu (' . count( $no_carton ) . ')</h3><ul class="bple-missing">';
+			foreach ( array_slice( $no_carton, 0, 60 ) as $it ) {
+				echo '<li><a href="' . esc_url( (string) get_edit_post_link( $it['id'] ) ) . '">' . esc_html( $it['title'] ) . '</a> <span class="description">' . esc_html( $it['cat_name'] ) . '</span></li>';
+			}
+			echo '</ul>';
+		}
+	}
+}

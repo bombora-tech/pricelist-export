@@ -1,0 +1,635 @@
+<?php
+/**
+ * Sběr produktů pro export: výběr (sklad, kategorie, viditelnost), překlady (WPML),
+ * ceny v CZK/EUR bez a s DPH (WCML pevné ceny), počet v kartonu, značka, EAN, obrázek.
+ *
+ * @package Bombora\PricelistExport
+ */
+
+namespace Bombora\PricelistExport;
+
+defined( 'ABSPATH' ) || exit;
+
+final class Data {
+
+	/** Známé meta klíče s počtem kusů v kartonu / krokem množství (pořadí = priorita). */
+	private const CARTON_KEYS = array(
+		'_bombora_carton',
+		'_zg_carton',
+		'_zgb_carton',
+		'_carton_qty',
+		'carton_qty',
+		'_pocet_v_kartonu',
+		'pocet_v_kartonu',
+		'ks_v_kartonu',
+		'karton',
+		'_alg_wc_pq_step',
+		'_wpify_quantity_step',
+		'woopq_step',
+		'_woopq_step',
+		'group_of_quantity',
+		'_wc_min_max_group_of',
+		'_qty_step',
+		'_quantity_step',
+		'product_step',
+		'_step',
+	);
+
+	/** Známé meta klíče EAN. */
+	private const EAN_KEYS = array( '_global_unique_id', '_ean', 'ean', '_wpify_ean', '_alg_ean', '_wpm_gtin_code', 'hwp_product_gtin', '_gtin' );
+
+	/** @var array<string,mixed> */
+	private $opt;
+
+	/** @var array<string,mixed> */
+	private $s;
+
+	/** @var array<int,int> */
+	private $carton_cache = array();
+
+	/** @var array<string,int> Diagnostika: odkud se vzal počet v kartonu. */
+	public $carton_sources = array();
+
+	/**
+	 * @param array<string,mixed> $opt Volby exportu (Settings::sanitize_export).
+	 */
+	public function __construct( array $opt ) {
+		$this->opt = $opt;
+		$this->s   = Settings::get();
+	}
+
+	/**
+	 * Skupiny produktů pro šablonu.
+	 *
+	 * @return array<int,array{name:string,items:array<int,array<string,mixed>>}>
+	 */
+	public function groups(): array {
+		$items = $this->items();
+
+		if ( empty( $this->opt['group'] ) ) {
+			$this->sort( $items );
+			return $items ? array( array( 'name' => '', 'items' => $items ) ) : array();
+		}
+
+		$groups = array();
+		foreach ( $items as $it ) {
+			$k = $it['cat_order'] . '|' . $it['cat_name'];
+			if ( ! isset( $groups[ $k ] ) ) {
+				$groups[ $k ] = array(
+					'name'  => $it['cat_name'],
+					'order' => $it['cat_order'],
+					'items' => array(),
+				);
+			}
+			$groups[ $k ]['items'][] = $it;
+		}
+		uasort(
+			$groups,
+			static function ( $a, $b ) {
+				return array( $a['order'], self::collate( $a['name'] ) ) <=> array( $b['order'], self::collate( $b['name'] ) );
+			}
+		);
+		$out = array();
+		foreach ( $groups as $g ) {
+			$this->sort( $g['items'] );
+			$out[] = array(
+				'name'  => $g['name'],
+				'items' => $g['items'],
+			);
+		}
+		return $out;
+	}
+
+	/**
+	 * @param array<int,array<string,mixed>> $items Položky (odkazem).
+	 */
+	private function sort( array &$items ): void {
+		$mode = $this->opt['sort'];
+		usort(
+			$items,
+			static function ( $a, $b ) use ( $mode ) {
+				if ( 'menu' === $mode && $a['menu_order'] !== $b['menu_order'] ) {
+					return $a['menu_order'] <=> $b['menu_order'];
+				}
+				if ( 'brand' === $mode ) {
+					$ea = '' === $a['brand'];
+					$eb = '' === $b['brand'];
+					if ( $ea !== $eb ) {
+						return $ea ? 1 : -1;
+					}
+					$c = strnatcmp( self::collate( $a['brand'] ), self::collate( $b['brand'] ) );
+					if ( 0 !== $c ) {
+						return $c;
+					}
+					return strnatcmp( self::collate( $a['name'] ), self::collate( $b['name'] ) );
+				}
+				return strnatcmp( self::collate( $a['title'] ), self::collate( $b['title'] ) );
+			}
+		);
+	}
+
+	/** Řazení bez ohledu na diakritiku a velikost písmen. */
+	private static function collate( string $s ): string {
+		return strtolower( remove_accents( $s ) );
+	}
+
+	/**
+	 * Všechny exportované položky (jednoduché produkty a varianty).
+	 *
+	 * @return array<int,array<string,mixed>>
+	 */
+	public function items(): array {
+		$ids   = $this->query_ids();
+		$items = array();
+		foreach ( $ids as $id ) {
+			$product = wc_get_product( $id );
+			if ( ! $product ) {
+				continue;
+			}
+			if ( ! empty( $this->s['hide_hidden'] ) && 'hidden' === $product->get_catalog_visibility() ) {
+				continue;
+			}
+			if ( $product->is_type( 'variable' ) ) {
+				foreach ( $product->get_children() as $cid ) {
+					$v = wc_get_product( $cid );
+					if ( $v && $v->exists() && 'publish' === $v->get_status() ) {
+						$row = $this->row( $v, $product );
+						if ( $row ) {
+							$items[] = $row;
+						}
+					}
+				}
+				continue;
+			}
+			if ( ! in_array( $product->get_type(), (array) apply_filters( 'bombora_ple_product_types', array( 'simple', 'woosb', 'bundle' ) ), true ) ) {
+				continue;
+			}
+			$row = $this->row( $product, null );
+			if ( $row ) {
+				$items[] = $row;
+			}
+		}
+		return (array) apply_filters( 'bombora_ple_items', $items, $this->opt );
+	}
+
+	/**
+	 * ID produktů ve výchozím jazyce (WPML).
+	 *
+	 * @return int[]
+	 */
+	private function query_ids(): array {
+		$switched = false;
+		if ( I18n::has_wpml() ) {
+			$prev = I18n::current_lang();
+			do_action( 'wpml_switch_language', I18n::default_lang() );
+			$switched = true;
+		}
+
+		$args = array(
+			'post_type'        => 'product',
+			'post_status'      => 'publish',
+			'posts_per_page'   => -1,
+			'fields'           => 'ids',
+			'orderby'          => 'menu_order title',
+			'order'            => 'ASC',
+			'suppress_filters' => false,
+			'no_found_rows'    => true,
+		);
+		if ( ! empty( $this->opt['cats'] ) ) {
+			$args['tax_query'] = array( // phpcs:ignore WordPress.DB.SlowDBQuery
+				array(
+					'taxonomy'         => 'product_cat',
+					'field'            => 'term_id',
+					'terms'            => $this->opt['cats'],
+					'include_children' => true,
+				),
+			);
+		}
+		$ids = get_posts( $args );
+
+		if ( $switched ) {
+			do_action( 'wpml_switch_language', $prev );
+		}
+		return array_map( 'intval', $ids );
+	}
+
+	/**
+	 * Jedna položka exportu, nebo null (mimo výběr).
+	 *
+	 * @param \WC_Product      $p      Produkt nebo varianta (výchozí jazyk).
+	 * @param \WC_Product|null $parent Rodič varianty.
+	 * @return array<string,mixed>|null
+	 */
+	private function row( \WC_Product $p, ?\WC_Product $parent ): ?array {
+		$base   = $parent ? $parent : $p;
+		$carton = $this->carton( $p, $base );
+
+		$in_stock = $p->is_in_stock();
+		if ( $in_stock && ! empty( $this->s['carton_rule'] ) && $carton > 1 && $p->managing_stock() && ! $p->backorders_allowed() ) {
+			$in_stock = (int) $p->get_stock_quantity() >= $carton;
+		}
+		if ( 'instock' === $this->opt['stock'] && ! $in_stock ) {
+			return null;
+		}
+
+		$price = $this->prices( $p );
+		if ( null === $price ) {
+			return null;
+		}
+
+		$lang  = $this->opt['lang'];
+		$tr_id = $this->translated_id( $p->get_id(), $p->is_type( 'variation' ) ? 'product_variation' : 'product', $lang );
+		$trp   = ( $tr_id && $tr_id !== $p->get_id() ) ? wc_get_product( $tr_id ) : $p;
+		if ( ! $trp ) {
+			$trp = $p;
+		}
+		$tr_base = $parent ? ( wc_get_product( $this->translated_id( $parent->get_id(), 'product', $lang ) ) ?: $parent ) : $trp;
+
+		$title = wp_strip_all_tags( $trp->get_name() );
+		$brand = $this->brand( $base, $lang );
+		$name  = $title;
+		if ( ! empty( $this->s['strip_brand'] ) && '' !== $brand ) {
+			$name = self::strip_prefix( $title, $brand );
+		}
+
+		$desc = $trp->get_short_description();
+		if ( '' === trim( wp_strip_all_tags( (string) $desc ) ) ) {
+			$desc = $tr_base->get_short_description();
+		}
+		if ( '' === trim( wp_strip_all_tags( (string) $desc ) ) ) {
+			$desc = $tr_base->get_description();
+		}
+		$desc = self::plain( (string) $desc );
+
+		list( $cat_name, $cat_order ) = $this->category( $base, $lang );
+
+		$img_id = (int) $p->get_image_id();
+		if ( ! $img_id && $parent ) {
+			$img_id = (int) $parent->get_image_id();
+		}
+
+		return array(
+			'id'         => $p->get_id(),
+			'title'      => $title,
+			'name'       => $name,
+			'brand'      => $brand,
+			'desc'       => $desc,
+			'sku'        => (string) $p->get_sku(),
+			'ean'        => $this->ean( $p, $base ),
+			'carton'     => $carton,
+			'excl'       => $price['excl'],
+			'incl'       => $price['incl'],
+			'vat'        => $price['vat'],
+			'in_stock'   => $in_stock,
+			'image_id'   => $img_id,
+			'cat_name'   => $cat_name,
+			'cat_order'  => $cat_order,
+			'menu_order' => (int) $base->get_menu_order(),
+		);
+	}
+
+	/**
+	 * ID překladu (nebo originálu, když překlad chybí).
+	 */
+	private function translated_id( int $id, string $type, string $lang ): int {
+		if ( ! I18n::has_wpml() ) {
+			return $id;
+		}
+		$t = apply_filters( 'wpml_object_id', $id, $type, true, $lang );
+		return $t ? (int) $t : $id;
+	}
+
+	/**
+	 * Ceny za 1 ks v měně exportu: bez DPH, s DPH a sazba DPH (%).
+	 *
+	 * @return array{excl:float,incl:float,vat:float}|null
+	 */
+	private function prices( \WC_Product $p ): ?array {
+		$raw = (string) $p->get_price( 'edit' );
+		if ( 'EUR' === $this->opt['currency'] ) {
+			$raw = $this->eur_price( $p, $raw );
+		}
+		if ( '' === $raw || ! is_numeric( $raw ) ) {
+			return null;
+		}
+		$price = (float) $raw;
+
+		$rate = 0.0;
+		if ( wc_tax_enabled() && $p->is_taxable() ) {
+			$rates = \WC_Tax::get_base_tax_rates( $p->get_tax_class( 'unfiltered' ) );
+			foreach ( $rates as $r ) {
+				$rate += (float) $r['rate'];
+			}
+			if ( wc_prices_include_tax() ) {
+				$tax  = array_sum( \WC_Tax::calc_tax( $price, $rates, true ) );
+				$incl = $price;
+				$excl = $price - $tax;
+			} else {
+				$tax  = array_sum( \WC_Tax::calc_tax( $price, $rates, false ) );
+				$excl = $price;
+				$incl = $price + $tax;
+			}
+		} else {
+			$excl = $price;
+			$incl = $price;
+		}
+		$dec = 'EUR' === $this->opt['currency'] ? 2 : max( 0, wc_get_price_decimals() );
+		return array(
+			'excl' => round( $excl, $dec ),
+			'incl' => round( $incl, $dec ),
+			'vat'  => $rate,
+		);
+	}
+
+	/**
+	 * Cena v EUR: pevná cena WCML (_price_EUR), jinak přepočet kurzem (nebo vynechat).
+	 */
+	private function eur_price( \WC_Product $p, string $czk ): string {
+		$id     = $p->get_id();
+		$custom = (string) get_post_meta( $id, '_wcml_custom_prices_status', true );
+		if ( '1' === $custom ) {
+			$v = (string) get_post_meta( $id, '_price_EUR', true );
+			if ( '' !== $v && is_numeric( $v ) ) {
+				return $v;
+			}
+			// _price_EUR chybí: platná akční cena má přednost před běžnou.
+			$sale = (string) get_post_meta( $id, '_sale_price_EUR', true );
+			$reg  = (string) get_post_meta( $id, '_regular_price_EUR', true );
+			if ( '' !== $sale && is_numeric( $sale ) && $p->is_on_sale( 'edit' ) ) {
+				return $sale;
+			}
+			if ( '' !== $reg && is_numeric( $reg ) ) {
+				return $reg;
+			}
+		}
+		$v = apply_filters( 'bombora_ple_eur_price', null, $p, $czk );
+		if ( null !== $v ) {
+			return (string) $v;
+		}
+		if ( 'skip' === $this->s['eur_missing'] || '' === $czk || ! is_numeric( $czk ) ) {
+			return '';
+		}
+		$rate = self::eur_rate();
+		return $rate > 0 ? (string) ( (float) $czk / $rate ) : '';
+	}
+
+	/**
+	 * Kurz CZK za 1 EUR: ruční z nastavení, jinak z WCML (rate = EUR za 1 CZK).
+	 */
+	public static function eur_rate(): float {
+		$s = Settings::get();
+		if ( '' !== (string) $s['eur_rate'] ) {
+			return (float) $s['eur_rate'];
+		}
+		$w = get_option( '_wcml_settings' );
+		if ( is_array( $w ) && ! empty( $w['currency_options']['EUR']['rate'] ) ) {
+			$r = (float) $w['currency_options']['EUR']['rate'];
+			return $r > 0 ? 1 / $r : 0.0;
+		}
+		return 0.0;
+	}
+
+	/**
+	 * Počet kusů v kartonu: meta z nastavení → krok množství (filtr WooCommerce) →
+	 * známé meta klíče → výchozí počet podle kategorie → 0 (neznámo).
+	 */
+	public function carton( \WC_Product $p, \WC_Product $base ): int {
+		$id = $p->get_id();
+		if ( isset( $this->carton_cache[ $id ] ) ) {
+			return $this->carton_cache[ $id ];
+		}
+		$n   = 0;
+		$src = '';
+		$ids = array_unique( array( $id, $base->get_id() ) );
+
+		$custom = (string) $this->s['carton_meta'];
+		if ( '' !== $custom ) {
+			foreach ( $ids as $pid ) {
+				$n = absint( get_post_meta( $pid, $custom, true ) );
+				if ( $n > 0 ) {
+					$src = 'meta:' . $custom;
+					break;
+				}
+			}
+		}
+
+		if ( $n < 1 ) {
+			$args = apply_filters(
+				'woocommerce_quantity_input_args',
+				array(
+					'input_value' => 1,
+					'min_value'   => 1,
+					'max_value'   => -1,
+					'step'        => 1,
+				),
+				$p
+			);
+			$step = isset( $args['step'] ) ? absint( $args['step'] ) : 1;
+			if ( $step > 1 ) {
+				$n   = $step;
+				$src = 'quantity_step';
+			}
+		}
+
+		if ( $n < 1 ) {
+			foreach ( self::CARTON_KEYS as $k ) {
+				foreach ( $ids as $pid ) {
+					$v = absint( get_post_meta( $pid, $k, true ) );
+					if ( $v > 1 ) {
+						$n   = $v;
+						$src = 'meta:' . $k;
+						break 2;
+					}
+				}
+			}
+		}
+
+		if ( $n < 1 && ! empty( $this->s['carton_cats'] ) ) {
+			$terms = wc_get_product_term_ids( $base->get_id(), 'product_cat' );
+			// Nejhlubší kategorie má přednost.
+			$best = 0;
+			$dep  = -1;
+			foreach ( $terms as $tid ) {
+				$d = count( get_ancestors( $tid, 'product_cat', 'taxonomy' ) );
+				foreach ( array_merge( array( $tid ), get_ancestors( $tid, 'product_cat', 'taxonomy' ) ) as $i => $t ) {
+					if ( ! empty( $this->s['carton_cats'][ $t ] ) && ( $d - $i ) > $dep ) {
+						$best = (int) $this->s['carton_cats'][ $t ];
+						$dep  = $d - $i;
+					}
+				}
+			}
+			if ( $best > 0 ) {
+				$n   = $best;
+				$src = 'category';
+			}
+		}
+
+		$n = (int) apply_filters( 'bombora_ple_carton_qty', $n, $p );
+		if ( $n < 1 ) {
+			$src = 'unknown';
+		}
+		$this->carton_sources[ $src ] = ( $this->carton_sources[ $src ] ?? 0 ) + 1;
+		$this->carton_cache[ $id ]    = max( 0, $n );
+		return $this->carton_cache[ $id ];
+	}
+
+	/**
+	 * Značka: taxonomie značek WooCommerce (product_brand) / Perfect Brands / atribut „Značka/Výrobce“.
+	 */
+	private function brand( \WC_Product $p, string $lang ): string {
+		$src = (string) $this->s['brand_source'];
+		if ( 'none' === $src ) {
+			return '';
+		}
+		$taxes = array();
+		$attrs = array();
+		if ( 0 === strpos( $src, 'tax:' ) ) {
+			$taxes[] = substr( $src, 4 );
+		} elseif ( 0 === strpos( $src, 'attr:' ) ) {
+			$attrs[] = substr( $src, 5 );
+		} else {
+			$taxes = array( 'product_brand', 'pwb-brand', 'yith_product_brand', 'brand' );
+			$attrs = array( 'pa_znacka', 'pa_brand', 'pa_vyrobce', 'pa_producer', 'pa_vinarstvi', 'znacka', 'brand', 'vyrobce' );
+		}
+
+		foreach ( $taxes as $tax ) {
+			if ( ! taxonomy_exists( $tax ) ) {
+				continue;
+			}
+			$name = $this->term_name( $p->get_id(), $tax, $lang );
+			if ( '' !== $name ) {
+				return $name;
+			}
+		}
+		foreach ( $attrs as $a ) {
+			if ( taxonomy_exists( $a ) ) {
+				$name = $this->term_name( $p->get_id(), $a, $lang );
+				if ( '' !== $name ) {
+					return $name;
+				}
+			}
+			$v = trim( (string) $p->get_attribute( $a ) );
+			if ( '' !== $v ) {
+				return trim( explode( ',', $v )[0] );
+			}
+		}
+		return (string) apply_filters( 'bombora_ple_brand', '', $p );
+	}
+
+	/** Název prvního termínu taxonomie v jazyce exportu. */
+	private function term_name( int $pid, string $tax, string $lang ): string {
+		$terms = get_the_terms( $pid, $tax );
+		if ( ! $terms || is_wp_error( $terms ) ) {
+			return '';
+		}
+		$t = $terms[0];
+		if ( I18n::has_wpml() ) {
+			$tid = apply_filters( 'wpml_object_id', $t->term_id, $tax, true, $lang );
+			if ( $tid && (int) $tid !== (int) $t->term_id ) {
+				$tt = get_term( (int) $tid, $tax );
+				if ( $tt && ! is_wp_error( $tt ) ) {
+					$t = $tt;
+				}
+			}
+		}
+		return html_entity_decode( (string) $t->name, ENT_QUOTES, 'UTF-8' );
+	}
+
+	/**
+	 * Kategorie pro seskupení: primární (Rank Math / Yoast), jinak nejhlubší přiřazená.
+	 *
+	 * @return array{0:string,1:int}
+	 */
+	private function category( \WC_Product $p, string $lang ): array {
+		$pid     = $p->get_id();
+		$primary = (int) get_post_meta( $pid, 'rank_math_primary_product_cat', true );
+		if ( ! $primary ) {
+			$primary = (int) get_post_meta( $pid, '_yoast_wpseo_primary_product_cat', true );
+		}
+		$ids = wc_get_product_term_ids( $pid, 'product_cat' );
+		if ( ! $primary || ! in_array( $primary, $ids, true ) ) {
+			$primary = 0;
+			$depth   = -1;
+			foreach ( $ids as $tid ) {
+				$t = get_term( $tid, 'product_cat' );
+				if ( ! $t || is_wp_error( $t ) || 'uncategorized' === $t->slug || (int) get_option( 'default_product_cat' ) === (int) $tid ) {
+					continue;
+				}
+				$d = count( get_ancestors( $tid, 'product_cat', 'taxonomy' ) );
+				if ( $d > $depth ) {
+					$depth   = $d;
+					$primary = (int) $tid;
+				}
+			}
+		}
+		if ( ! $primary ) {
+			return array( I18n::strings( $lang )['other'], PHP_INT_MAX );
+		}
+		$order = (int) get_term_meta( $primary, 'order', true );
+		$name  = '';
+		if ( I18n::has_wpml() ) {
+			$tid = apply_filters( 'wpml_object_id', $primary, 'product_cat', true, $lang );
+			$t   = $tid ? get_term( (int) $tid, 'product_cat' ) : null;
+			if ( $t && ! is_wp_error( $t ) ) {
+				$name = $t->name;
+			}
+		}
+		if ( '' === $name ) {
+			$t    = get_term( $primary, 'product_cat' );
+			$name = ( $t && ! is_wp_error( $t ) ) ? $t->name : '';
+		}
+		return array( html_entity_decode( (string) $name, ENT_QUOTES, 'UTF-8' ), $order );
+	}
+
+	private function ean( \WC_Product $p, \WC_Product $base ): string {
+		if ( method_exists( $p, 'get_global_unique_id' ) ) {
+			$v = trim( (string) $p->get_global_unique_id() );
+			if ( '' !== $v ) {
+				return $v;
+			}
+		}
+		foreach ( self::EAN_KEYS as $k ) {
+			foreach ( array_unique( array( $p->get_id(), $base->get_id() ) ) as $pid ) {
+				$v = trim( (string) get_post_meta( $pid, $k, true ) );
+				if ( '' !== $v ) {
+					return $v;
+				}
+			}
+		}
+		return '';
+	}
+
+	/** „Khareba Saperavi – …“ → „Saperavi – …“ (jen když název značkou začíná). */
+	private static function strip_prefix( string $title, string $brand ): string {
+		$t = trim( $title );
+		if ( 0 === mb_stripos( $t, $brand ) ) {
+			$rest = ltrim( mb_substr( $t, mb_strlen( $brand ) ), " \t-–—:,·" );
+			if ( '' !== $rest ) {
+				return $rest;
+			}
+		}
+		return $t;
+	}
+
+	/** HTML → čistý text (bez shortcodů, [read]…[/read] značek a nadbytečných mezer). */
+	public static function plain( string $html ): string {
+		$html = strip_shortcodes( $html );
+		$html = preg_replace( '#\[/?[a-z_\-]+[^\]]*\]#i', '', $html );
+		$html = preg_replace( '#<(p|br|li|h[1-6]|div)[^>]*>#i', ' ', (string) $html );
+		$text = html_entity_decode( wp_strip_all_tags( (string) $html ), ENT_QUOTES, 'UTF-8' );
+		return trim( (string) preg_replace( '/\s+/u', ' ', $text ) );
+	}
+
+	/** Zkrácení na celé slovo s výpustkou. */
+	public static function excerpt( string $text, int $max ): string {
+		if ( $max <= 0 || mb_strlen( $text ) <= $max ) {
+			return $text;
+		}
+		$cut = mb_substr( $text, 0, $max );
+		$sp  = mb_strrpos( $cut, ' ' );
+		if ( false !== $sp && $sp > $max * 0.6 ) {
+			$cut = mb_substr( $cut, 0, $sp );
+		}
+		return rtrim( $cut, " ,.;:–-" ) . '…';
+	}
+}

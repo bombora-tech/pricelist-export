@@ -1,0 +1,170 @@
+<?php
+/**
+ * Nastavení pluginu (firma, data, vzhled) a výchozí volby exportu.
+ *
+ * @package Bombora\PricelistExport
+ */
+
+namespace Bombora\PricelistExport;
+
+defined( 'ABSPATH' ) || exit;
+
+final class Settings {
+
+	public const OPT       = 'bombora_ple_settings';
+	public const USER_META = 'bombora_ple_last_export';
+
+	/**
+	 * Výchozí hodnoty. Adresa a e-mail se předvyplní z nastavení WooCommerce, web z adresy webu.
+	 *
+	 * @return array<string,mixed>
+	 */
+	public static function defaults(): array {
+		$host = (string) wp_parse_url( home_url(), PHP_URL_HOST );
+		$addr = array_filter(
+			array(
+				trim( get_option( 'woocommerce_store_address', '' ) . ' ' . get_option( 'woocommerce_store_address_2', '' ) ),
+				trim( get_option( 'woocommerce_store_postcode', '' ) . ' ' . get_option( 'woocommerce_store_city', '' ) ),
+			)
+		);
+		return array(
+			// Firma.
+			'logo_id'        => 0,
+			'company'        => 'Bombora group s.r.o.',
+			'address'        => implode( "\n", $addr ),
+			'ico'            => '',
+			'dic'            => '',
+			'phone'          => '',
+			'email'          => (string) get_option( 'woocommerce_email_from_address', get_option( 'admin_email' ) ),
+			'web'            => preg_replace( '/^www\./', 'www.', $host ),
+			'contact_person' => '',
+			'bank_czk'       => '',
+			'bank_eur'       => '',
+			'note_cs'        => 'Ceny jsou uvedeny za 1 ks. Objednávky v násobcích kartonu na webu %web%. Změna cen a dostupnosti vyhrazena.',
+			'note_en'        => 'Prices are per piece. Order in multiples of a carton at %web%. Prices and availability subject to change.',
+			// Vzhled.
+			'accent'         => '#7b1e2b',
+			'accent_text'    => '#ffffff',
+			// Data.
+			'carton_meta'    => '',
+			'carton_cats'    => array(), // term_id => počet ks.
+			'carton_rule'    => 1,       // Méně než celý karton skladem = není skladem.
+			'brand_source'   => 'auto',  // auto | tax:<taxonomie> | attr:<pa_…>.
+			'strip_brand'    => 1,       // Odstranit značku ze začátku názvu.
+			'eur_missing'    => 'convert', // convert | skip.
+			'eur_rate'       => '',      // Ruční kurz CZK za 1 EUR (prázdné = z WCML).
+			'hide_hidden'    => 1,       // Vynechat produkty se skrytou viditelností v katalogu.
+		);
+	}
+
+	/**
+	 * @return array<string,mixed>
+	 */
+	public static function get(): array {
+		$s = get_option( self::OPT, array() );
+		return wp_parse_args( is_array( $s ) ? $s : array(), self::defaults() );
+	}
+
+	/**
+	 * @param mixed $in Vstup z formuláře.
+	 * @return array<string,mixed>
+	 */
+	public static function sanitize( $in ): array {
+		$d   = self::defaults();
+		$old = self::get();
+		$in  = is_array( $in ) ? wp_unslash( $in ) : array();
+		$out = $old;
+
+		$tab = isset( $in['_tab'] ) ? sanitize_key( $in['_tab'] ) : 'company';
+
+		if ( 'company' === $tab ) {
+			$out['logo_id'] = isset( $in['logo_id'] ) ? absint( $in['logo_id'] ) : 0;
+			foreach ( array( 'company', 'ico', 'dic', 'phone', 'web', 'contact_person', 'bank_czk', 'bank_eur' ) as $k ) {
+				$out[ $k ] = isset( $in[ $k ] ) ? sanitize_text_field( $in[ $k ] ) : '';
+			}
+			$out['email']   = isset( $in['email'] ) ? sanitize_email( $in['email'] ) : '';
+			$out['address'] = isset( $in['address'] ) ? sanitize_textarea_field( $in['address'] ) : '';
+			$out['note_cs'] = isset( $in['note_cs'] ) ? sanitize_textarea_field( $in['note_cs'] ) : '';
+			$out['note_en'] = isset( $in['note_en'] ) ? sanitize_textarea_field( $in['note_en'] ) : '';
+			foreach ( array( 'accent', 'accent_text' ) as $k ) {
+				$v         = isset( $in[ $k ] ) ? sanitize_hex_color( $in[ $k ] ) : '';
+				$out[ $k ] = $v ? $v : $d[ $k ];
+			}
+		}
+
+		if ( 'data' === $tab ) {
+			$out['carton_meta'] = isset( $in['carton_meta'] ) ? preg_replace( '/[^A-Za-z0-9_\-]/', '', (string) $in['carton_meta'] ) : '';
+			$cats               = array();
+			if ( ! empty( $in['carton_cats'] ) && is_array( $in['carton_cats'] ) ) {
+				foreach ( $in['carton_cats'] as $tid => $n ) {
+					$n = absint( $n );
+					if ( $n > 0 ) {
+						$cats[ absint( $tid ) ] = $n;
+					}
+				}
+			}
+			$out['carton_cats']  = $cats;
+			$out['carton_rule']  = empty( $in['carton_rule'] ) ? 0 : 1;
+			$out['strip_brand']  = empty( $in['strip_brand'] ) ? 0 : 1;
+			$out['hide_hidden']  = empty( $in['hide_hidden'] ) ? 0 : 1;
+			$bs                  = isset( $in['brand_source'] ) ? (string) $in['brand_source'] : 'auto';
+			$out['brand_source'] = preg_match( '/^(auto|none|tax:[a-z0-9_\-]+|attr:[a-z0-9_\-]+)$/', $bs ) ? $bs : 'auto';
+			$out['eur_missing']  = ( isset( $in['eur_missing'] ) && 'skip' === $in['eur_missing'] ) ? 'skip' : 'convert';
+			$rate                = isset( $in['eur_rate'] ) ? str_replace( ',', '.', trim( (string) $in['eur_rate'] ) ) : '';
+			$out['eur_rate']     = ( is_numeric( $rate ) && (float) $rate > 0 ) ? (string) (float) $rate : '';
+		}
+
+		return $out;
+	}
+
+	/**
+	 * Výchozí volby exportu (formulář si pamatuje poslední volbu uživatele).
+	 *
+	 * @return array<string,mixed>
+	 */
+	public static function export_defaults(): array {
+		return array(
+			'type'       => 'table',   // table | catalog.
+			'style'      => 'grid',    // grid | list | showcase.
+			'lang'       => I18n::default_lang(),
+			'currency'   => 'CZK',
+			'stock'      => 'instock', // instock | all.
+			'cats'       => array(),   // Prázdné = všechny.
+			'group'      => 1,
+			'sort'       => 'brand',   // brand | name | menu.
+			'col_sku'    => 0,
+			'col_ean'    => 0,
+			'col_vat'    => 0,
+			'col_carton' => 0,
+			'cover'      => 1,
+			'cat_break'  => 0,
+			'valid_from' => wp_date( 'Y-m-d' ),
+		);
+	}
+
+	/**
+	 * Očištění voleb exportu z požadavku.
+	 *
+	 * @param array<string,mixed> $in Vstup.
+	 * @return array<string,mixed>
+	 */
+	public static function sanitize_export( array $in ): array {
+		$d   = self::export_defaults();
+		$out = array();
+
+		$out['type']     = ( isset( $in['type'] ) && 'catalog' === $in['type'] ) ? 'catalog' : 'table';
+		$out['style']    = ( isset( $in['style'] ) && in_array( $in['style'], array( 'grid', 'list', 'showcase' ), true ) ) ? $in['style'] : $d['style'];
+		$langs           = array_keys( I18n::languages() );
+		$out['lang']     = ( isset( $in['lang'] ) && in_array( $in['lang'], $langs, true ) ) ? $in['lang'] : $d['lang'];
+		$out['currency'] = ( isset( $in['currency'] ) && 'EUR' === $in['currency'] ) ? 'EUR' : 'CZK';
+		$out['stock']    = ( isset( $in['stock'] ) && 'all' === $in['stock'] ) ? 'all' : 'instock';
+		$out['cats']     = ( isset( $in['cats'] ) && is_array( $in['cats'] ) ) ? array_values( array_filter( array_map( 'absint', $in['cats'] ) ) ) : array();
+		$out['sort']     = ( isset( $in['sort'] ) && in_array( $in['sort'], array( 'brand', 'name', 'menu' ), true ) ) ? $in['sort'] : $d['sort'];
+		foreach ( array( 'group', 'col_sku', 'col_ean', 'col_vat', 'col_carton', 'cover', 'cat_break' ) as $k ) {
+			$out[ $k ] = empty( $in[ $k ] ) ? 0 : 1;
+		}
+		$date              = isset( $in['valid_from'] ) ? (string) $in['valid_from'] : '';
+		$out['valid_from'] = preg_match( '/^\d{4}-\d{2}-\d{2}$/', $date ) ? $date : $d['valid_from'];
+		return $out;
+	}
+}
