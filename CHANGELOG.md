@@ -2,6 +2,15 @@
 
 Formát podle [Keep a Changelog](https://keepachangelog.com/cs/), verze podle [SemVer](https://semver.org/lang/cs/).
 
+## [1.8.0] - 2026-12-08
+
+### Přidáno
+- Řazení produktů podle ceny (od nejnižší / od nejvyšší, podle ceny bez DPH).
+- Přednostní skupiny (★ v seznamu kategorií): produkt ve více kategoriích se zařadí do kategorie s ★. Výchozí ★ mají kategorie Qvevri/Kvevri, takže Qvevri vína jsou pohromadě a ne mezi červenými/bílými. Uloží se i do výchozího nastavení a šablon.
+
+### Opraveno
+- Každý produkt je v PDF jen jednou: překlady WPML se převádějí na originál a duplicity se odstraní. Při výběru kategorií se produkt zařadí jen do vybrané kategorie.
+
 ## [1.7.1] - 2026-12-08
 
 ### Změněno

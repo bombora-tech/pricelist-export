@@ -219,6 +219,8 @@ final class Admin {
 								<option value="brand" <?php selected( 'brand', $o['sort'] ); ?>>Značka, pak název</option>
 								<option value="name" <?php selected( 'name', $o['sort'] ); ?>>Název</option>
 								<option value="menu" <?php selected( 'menu', $o['sort'] ); ?>>Pořadí z e-shopu</option>
+								<option value="price_asc" <?php selected( 'price_asc', $o['sort'] ); ?>>Cena od nejnižší</option>
+								<option value="price_desc" <?php selected( 'price_desc', $o['sort'] ); ?>>Cena od nejvyšší</option>
 							</select>
 							<br><label style="margin-top:8px"><input type="checkbox" name="group" value="1" <?php checked( 1, (int) $o['group'] ); ?>> Seskupit podle kategorií</label>
 						</td></tr>
@@ -239,8 +241,10 @@ final class Admin {
 				<div class="bple-card bple-cats">
 					<h2>3. Kategorie a jejich pořadí</h2>
 					<p class="description">Zaškrtnutím vyberete kategorie (nic = všechny, podkategorie se zahrnou). Tažením za <span class="dashicons dashicons-menu" style="font-size:14px;width:14px;height:14px"></span> změníte pořadí kategorií v PDF.</p>
+					<p class="description"><span class="bple-star is-on" style="cursor:default">★</span> = <strong>přednostní skupina</strong>: produkt, který je ve více kategoriích, se zařadí sem (např. Qvevri vína místo Červená vína). Každý produkt je v PDF jen jednou.</p>
+					<input type="hidden" name="cat_prio_set" value="1">
 					<p><a href="#" class="bple-all">Vybrat vše</a> · <a href="#" class="bple-none">Zrušit výběr</a> · <a href="#" class="bple-reset-order">Výchozí pořadí</a></p>
-					<ul class="bple-catlist bple-sortable"><?php self::cat_sortable( (array) $o['cats'], (array) $o['cat_order'] ); ?></ul>
+					<ul class="bple-catlist bple-sortable"><?php self::cat_sortable( (array) $o['cats'], (array) $o['cat_order'], is_array( $o['cat_prio'] ) ? $o['cat_prio'] : Data::default_prio() ); ?></ul>
 				</div>
 			</div>
 
@@ -287,7 +291,8 @@ final class Admin {
 	 * @param int[] $sel   Vybrané.
 	 * @param int[] $order Uložené pořadí.
 	 */
-	private static function cat_sortable( array $sel, array $order ): void {
+	private static function cat_sortable( array $sel, array $order, array $prio = array() ): void {
+		$prio = array_map( 'intval', $prio );
 		$terms = Data::ordered_cats( $order );
 		if ( ! $terms ) {
 			echo '<li>Žádné kategorie.</li>';
@@ -315,13 +320,14 @@ final class Admin {
 				$pid = (int) $by_id[ $pid ]->parent;
 			}
 			printf(
-				'<li data-rank="%1$d"><span class="dashicons dashicons-menu bple-handle"></span><input type="hidden" name="cat_order[]" value="%2$d"><label><input type="checkbox" name="cats[]" value="%2$d" %3$s> %4$s%5$s <span class="count">(%6$d)</span></label></li>',
+				'<li data-rank="%1$d"><span class="dashicons dashicons-menu bple-handle"></span><input type="hidden" name="cat_order[]" value="%2$d"><label class="bple-star-l" title="Přednostní skupina"><input type="checkbox" name="cat_prio[]" value="%2$d" %7$s><span class="bple-star">★</span></label><label><input type="checkbox" name="cats[]" value="%2$d" %3$s> %4$s%5$s <span class="count">(%6$d)</span></label></li>',
 				(int) ( $pos[ (int) $t->term_id ] ?? 999 ),
 				(int) $t->term_id,
 				checked( in_array( (int) $t->term_id, $sel, true ), true, false ),
 				$path ? '<span class="bple-path">' . esc_html( implode( ' › ', $path ) ) . ' › </span>' : '',
 				esc_html( html_entity_decode( $t->name, ENT_QUOTES, 'UTF-8' ) ),
-				(int) $t->count
+				(int) $t->count,
+				checked( in_array( (int) $t->term_id, $prio, true ), true, false )
 			);
 		}
 	}

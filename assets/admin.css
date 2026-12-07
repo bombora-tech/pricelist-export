@@ -55,3 +55,8 @@
 .bple .bple-preset.is-active{background:#2271b1;border-color:#2271b1}
 .bple .bple-preset.is-active a{color:#fff}
 .bple .bple-del{text-decoration:none;color:#b32d2e;font-weight:600}
+
+.bple .bple-star-l{flex:0 0 auto!important;margin:0!important;cursor:pointer}
+.bple .bple-star-l input{display:none}
+.bple .bple-star{font-size:16px;color:#c3c4c7;line-height:1}
+.bple .bple-star-l input:checked + .bple-star,.bple .bple-star.is-on{color:#dba617}

@@ -141,6 +141,13 @@ final class Data {
 		usort(
 			$items,
 			static function ( $a, $b ) use ( $mode ) {
+				if ( 'price_asc' === $mode || 'price_desc' === $mode ) {
+					$c = $a['excl'] <=> $b['excl'];
+					if ( 0 !== $c ) {
+						return 'price_desc' === $mode ? -$c : $c;
+					}
+					return strnatcmp( self::collate( $a['title'] ), self::collate( $b['title'] ) );
+				}
 				if ( 'menu' === $mode && $a['menu_order'] !== $b['menu_order'] ) {
 					return $a['menu_order'] <=> $b['menu_order'];
 				}
@@ -174,8 +181,18 @@ final class Data {
 	public function items(): array {
 		$ids   = $this->query_ids();
 		$items = array();
+		$seen  = array();
 		foreach ( $ids as $id ) {
-			$product = wc_get_product( $id );
+			// Každý produkt jen jednou: překlady (WPML) se převedou na originál ve výchozím jazyce.
+			if ( I18n::has_wpml() ) {
+				$orig = (int) apply_filters( 'wpml_object_id', $id, 'product', true, I18n::default_lang() );
+				$id   = $orig ? $orig : $id;
+			}
+			if ( isset( $seen[ $id ] ) ) {
+				continue;
+			}
+			$seen[ $id ] = true;
+			$product     = wc_get_product( $id );
 			if ( ! $product ) {
 				continue;
 			}
@@ -205,7 +222,11 @@ final class Data {
 				$items[] = $row;
 			}
 		}
-		return (array) apply_filters( 'bombora_ple_items', $items, $this->opt );
+		$uniq = array();
+		foreach ( $items as $row ) {
+			$uniq[ (int) $row['id'] ] = $row;
+		}
+		return (array) apply_filters( 'bombora_ple_items', array_values( $uniq ), $this->opt );
 	}
 
 	/** @var int[]|null Vyloučené kategorie včetně podkategorií. */
@@ -642,27 +663,7 @@ final class Data {
 	 * @return array{0:string,1:int}
 	 */
 	private function category( \WC_Product $p, string $lang ): array {
-		$pid     = $p->get_id();
-		$primary = (int) get_post_meta( $pid, 'rank_math_primary_product_cat', true );
-		if ( ! $primary ) {
-			$primary = (int) get_post_meta( $pid, '_yoast_wpseo_primary_product_cat', true );
-		}
-		$ids = wc_get_product_term_ids( $pid, 'product_cat' );
-		if ( ! $primary || ! in_array( $primary, $ids, true ) ) {
-			$primary = 0;
-			$depth   = -1;
-			foreach ( $ids as $tid ) {
-				$t = get_term( $tid, 'product_cat' );
-				if ( ! $t || is_wp_error( $t ) || 'uncategorized' === $t->slug || (int) get_option( 'default_product_cat' ) === (int) $tid ) {
-					continue;
-				}
-				$d = count( get_ancestors( $tid, 'product_cat', 'taxonomy' ) );
-				if ( $d > $depth ) {
-					$depth   = $d;
-					$primary = (int) $tid;
-				}
-			}
-		}
+		$primary = $this->pick_category( $p );
 		if ( ! $primary ) {
 			return array( I18n::strings( $lang )['other'], PHP_INT_MAX, 0 );
 		}
@@ -680,6 +681,120 @@ final class Data {
 			$name = ( $t && ! is_wp_error( $t ) ) ? $t->name : '';
 		}
 		return array( html_entity_decode( (string) $name, ENT_QUOTES, 'UTF-8' ), $order, $primary );
+	}
+
+	/** @var array<int,bool>|null Vybrané kategorie exportu včetně podkategorií. */
+	private $allowed = null;
+
+	/** @var int[]|null Kategorie s předností při seskupení. */
+	private $prio = null;
+
+	/**
+	 * Do které skupiny produkt patří (každý produkt jen jednou):
+	 * 1) jen z kategorií vybraných pro export (pokud nějaké jsou),
+	 * 2) kategorie s předností (★, např. Qvevri vína) – nejdřív podle pořadí v seznamu,
+	 * 3) hlavní kategorie z Rank Math / Yoast,
+	 * 4) nejpodrobnější kategorie.
+	 */
+	private function pick_category( \WC_Product $p ): int {
+		$pid     = $p->get_id();
+		$default = (int) get_option( 'default_product_cat' );
+		$ids     = array();
+		foreach ( wc_get_product_term_ids( $pid, 'product_cat' ) as $tid ) {
+			$t = get_term( $tid, 'product_cat' );
+			if ( $t && ! is_wp_error( $t ) && 'uncategorized' !== $t->slug && $default !== (int) $tid ) {
+				$ids[] = (int) $tid;
+			}
+		}
+		if ( ! empty( $this->opt['cats'] ) ) {
+			if ( null === $this->allowed ) {
+				$this->allowed = array();
+				foreach ( (array) $this->opt['cats'] as $c ) {
+					$this->allowed[ (int) $c ] = true;
+					foreach ( (array) get_term_children( (int) $c, 'product_cat' ) as $ch ) {
+						$this->allowed[ (int) $ch ] = true;
+					}
+				}
+			}
+			$in = array_values( array_filter( $ids, function ( $id ) {
+				return isset( $this->allowed[ $id ] );
+			} ) );
+			if ( $in ) {
+				$ids = $in;
+			}
+		}
+		if ( ! $ids ) {
+			return 0;
+		}
+
+		// Přednost (★).
+		$prio = $this->prio_cats();
+		$best = 0;
+		$rank = PHP_INT_MAX;
+		foreach ( $ids as $id ) {
+			$hit = null;
+			if ( in_array( $id, $prio, true ) ) {
+				$hit = $id;
+			} else {
+				foreach ( get_ancestors( $id, 'product_cat', 'taxonomy' ) as $anc ) {
+					if ( in_array( (int) $anc, $prio, true ) ) {
+						$hit = $id; // Podkategorie kategorie s předností (např. Qvevri › Oranžová vína).
+						break;
+					}
+				}
+			}
+			if ( null !== $hit && $this->cat_rank( $hit ) < $rank ) {
+				$rank = $this->cat_rank( $hit );
+				$best = $hit;
+			}
+		}
+		if ( $best ) {
+			return $best;
+		}
+
+		$primary = (int) get_post_meta( $pid, 'rank_math_primary_product_cat', true );
+		if ( ! $primary ) {
+			$primary = (int) get_post_meta( $pid, '_yoast_wpseo_primary_product_cat', true );
+		}
+		if ( $primary && in_array( $primary, $ids, true ) ) {
+			return $primary;
+		}
+		$depth = -1;
+		foreach ( $ids as $id ) {
+			$d = count( get_ancestors( $id, 'product_cat', 'taxonomy' ) );
+			if ( $d > $depth || ( $d === $depth && $this->cat_rank( $id ) < $this->cat_rank( $primary ) ) ) {
+				$depth   = $d;
+				$primary = $id;
+			}
+		}
+		return $primary;
+	}
+
+	/**
+	 * Kategorie s předností: z exportu, jinak výchozí (Qvevri / Kvevri vína).
+	 *
+	 * @return int[]
+	 */
+	private function prio_cats(): array {
+		if ( null === $this->prio ) {
+			$this->prio = is_array( $this->opt['cat_prio'] ?? null ) ? array_map( 'intval', $this->opt['cat_prio'] ) : self::default_prio();
+		}
+		return $this->prio;
+	}
+
+	/**
+	 * Výchozí přednost: kategorie s Qvevri/Kvevri v názvu.
+	 *
+	 * @return int[]
+	 */
+	public static function default_prio(): array {
+		$out = array();
+		foreach ( self::ordered_cats() as $t ) {
+			if ( preg_match( '/[qk]vevri/i', remove_accents( $t->name . ' ' . $t->slug ) ) ) {
+				$out[] = (int) $t->term_id;
+			}
+		}
+		return (array) apply_filters( 'bombora_ple_default_priority_cats', $out );
 	}
 
 	/** @var array<int,int>|null Pořadí kategorií pro tento export (term_id => pozice). */
