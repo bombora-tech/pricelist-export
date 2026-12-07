@@ -71,50 +71,58 @@ final class Renderer {
 	/* ------------------------------------------------------------------ */
 
 	private function css(): string {
-		$a  = $this->s['accent'];
-		$at = $this->s['accent_text'];
+		$a   = $this->s['accent'];
+		$at  = $this->s['accent_text'];
+		$a2  = $this->s['accent2'];
+		$ink = $this->s['ink'];
 		$top = 'catalog' === $this->opt['type'] ? '24mm' : '12mm';
 		$first = ( 'catalog' === $this->opt['type'] && empty( $this->opt['cover'] ) && 'vintage' !== $this->opt['style'] ) ? '@page :first { margin-top: 12mm; }' : '';
 		return '
 @page { margin: ' . $top . ' 11mm 17mm 11mm; }
 ' . $first . '
 * { box-sizing: border-box; }
-body { font-family: "DejaVu Sans", sans-serif; font-size: 8.2pt; color: #1f1f1f; line-height: 1.32; margin: 0; }
-.muted { color: #6b6b6b; }
+body { font-family: "Manrope", "DejaVu Sans", sans-serif; font-size: 8.2pt; color: ' . $ink . '; line-height: 1.38; margin: 0; }
+.muted { color: #5d6b75; }
 .accent { color: ' . $a . '; }
 .num { text-align: right; white-space: nowrap; }
+.w1 { color: ' . $ink . '; }
+.w2 { color: ' . $a2 . '; }
 
-/* Hlavička první strany */
-.hdr { width: 100%; border-collapse: collapse; margin-bottom: 3mm; }
+/* Hlavička první strany – jako web: zaoblené panely, Manrope */
+.hdr { width: 100%; border-collapse: collapse; margin-bottom: 3.4mm; }
 .hdr td { vertical-align: middle; padding: 0; }
-.hdr .logo img { height: 17mm; }
-.hdr .logo .logo-text { font-size: 18pt; font-weight: bold; color: ' . $a . '; }
+.hdr .logo img { height: 15mm; }
+.logo-text { font-size: 18pt; font-weight: bold; }
 .hdr .right { text-align: right; }
-.doc-title { font-size: 17pt; font-weight: bold; color: ' . $a . '; letter-spacing: .2pt; }
-.doc-meta { font-size: 8.5pt; color: #555; margin-top: 1mm; }
-.doc-meta b { color: #1f1f1f; }
+.doc-title { font-size: 17pt; font-weight: bold; color: ' . $ink . '; }
+.doc-meta { font-size: 8.2pt; color: #5d6b75; margin-top: 1mm; }
+.doc-meta b { color: ' . $ink . '; }
 
-.contacts { width: 100%; border-collapse: collapse; background: #f6f3f1; border-top: 2.2pt solid ' . $a . '; margin-bottom: 4mm; }
-.ship { margin: -2.6mm 0 4mm; padding: 1.8mm 3mm; background: ' . $a . '; color: ' . $at . '; font-size: 8pt; font-weight: bold; }
-.cover .ship { margin: 8mm auto 0; width: 150mm; text-align: center; font-size: 9pt; }
-.contacts td { vertical-align: top; padding: 2.4mm 3mm; font-size: 7.6pt; line-height: 1.45; }
-.contacts .co { font-weight: bold; font-size: 8.6pt; }
-.contacts .order { text-align: right; }
-.contacts .order .lbl { text-transform: uppercase; font-size: 6.6pt; letter-spacing: .6pt; color: #6b6b6b; }
-.contacts .order .web { font-size: 12pt; font-weight: bold; color: ' . $a . '; }
+.cwrap { background: #eef3f4; border-radius: 3.6mm; padding: 1mm 1.4mm; margin-bottom: 2.4mm; }
+.contacts { width: 100%; border-collapse: collapse; }
+.contacts td { vertical-align: top; padding: 2.2mm 2.6mm; font-size: 7.6pt; line-height: 1.5; color: #3b4a55; }
+.contacts .co { font-weight: bold; font-size: 8.8pt; color: ' . $ink . '; }
+.contacts .order { text-align: right; vertical-align: middle; }
+.contacts .order .lbl { font-size: 6.8pt; color: #5d6b75; }
+.contacts .order .web { font-size: 13pt; font-weight: bold; }
+.ship { margin: 0 0 4mm; padding: 1.8mm 4mm; background: ' . $a . '; color: ' . $at . '; font-size: 8pt; font-weight: bold; border-radius: 3.6mm; }
+.cover .ship { margin: 8mm auto 0; width: 150mm; text-align: center; font-size: 9pt; border-radius: 5mm; }
 
 /* Poznámka */
-.note { margin-top: 5mm; padding: 2.6mm 3mm; border-left: 2.2pt solid ' . $a . '; background: #faf8f6; font-size: 7.4pt; color: #444; page-break-inside: avoid; }
-.empty { padding: 10mm 0; text-align: center; color: #777; font-size: 11pt; }
-.oos { display: inline-block; white-space: nowrap; font-size: 6.2pt; font-weight: bold; color: #a02020; border: .6pt solid #d9a0a0; padding: 0 1mm; margin-left: 1mm; text-transform: uppercase; letter-spacing: .3pt; }
+.note { margin-top: 5mm; padding: 2.8mm 3.6mm; background: #eef3f4; border-radius: 3.6mm; font-size: 7.4pt; color: #3b4a55; page-break-inside: avoid; }
+.empty { padding: 10mm 0; text-align: center; color: #5d6b75; font-size: 11pt; }
+.oos { display: inline-block; white-space: nowrap; font-size: 6.2pt; font-weight: bold; color: ' . $a2 . '; background: #fdeaed; padding: .3mm 1.6mm; margin-left: 1mm; border-radius: 1.6mm; }
+.tag { display: inline-block; background: #e3f2f0; color: ' . $a . '; font-weight: bold; border-radius: 1.6mm; padding: .3mm 1.6mm; }
 
 /* ---------- Ceník (tabulka) ---------- */
-table.pl { width: 100%; border-collapse: collapse; }
+table.pl { width: 100%; border-collapse: separate; border-spacing: 0; }
 table.pl thead { display: table-header-group; }
-table.pl th { background: ' . $a . '; color: ' . $at . '; font-size: 7pt; font-weight: bold; text-align: left; padding: 1.8mm 1.8mm; text-transform: uppercase; letter-spacing: .3pt; }
+table.pl th { background: ' . $a . '; color: ' . $at . '; font-size: 7.2pt; font-weight: bold; text-align: left; padding: 2mm 2mm; }
+table.pl th.first { border-radius: 3mm 0 0 3mm; }
+table.pl th.last { border-radius: 0 3mm 3mm 0; }
 table.pl th.num { text-align: right; }
-table.pl td { padding: 1.35mm 1.8mm; border-bottom: .5pt solid #e6e0db; vertical-align: middle; }
-table.pl tr.alt td { background: #fbf9f7; }
+table.pl td { padding: 1.45mm 2mm; border-bottom: .5pt solid #e1e8eb; vertical-align: middle; }
+table.pl tr.alt td { background: #f7fafa; }
 table.pl tr { page-break-inside: avoid; }
 table.pl td.brand { font-weight: bold; }
 table.pl th.w-brand { width: 17%; }
@@ -127,52 +135,54 @@ table.pl th.w-price { width: 13%; }
 body.cols-many table.pl th.w-price { width: 11.5%; }
 body.cols-many table.pl th.w-brand { width: 13%; }
 table.pl td.price { font-weight: bold; }
-table.pl td.incl { color: #555; }
-table.pl td.code { font-size: 7pt; color: #555; white-space: nowrap; }
-table.pl tr.cat td { background: #efe8e3; color: ' . $a . '; font-weight: bold; font-size: 8.8pt; padding: 2mm 1.8mm 1.6mm; border-bottom: 1pt solid ' . $a . '; text-transform: uppercase; letter-spacing: .4pt; }
-table.pl tr.oosrow td { color: #8a8a8a; }
+table.pl td.incl { color: #5d6b75; }
+table.pl td.code { font-size: 7pt; color: #5d6b75; white-space: nowrap; }
+table.pl tr.cat td { padding: 3.2mm 0 1.4mm; border-bottom: 0; background: transparent; }
+table.pl tr.cat .tag { font-size: 8.6pt; padding: .8mm 3mm; border-radius: 2.6mm; }
+table.pl tr.oosrow td { color: #8b979f; }
 
 /* ---------- Katalog: společné ---------- */
-.cat-title { margin: 0 0 3mm 0; padding: 0 0 1.4mm 0; border-bottom: 1.4pt solid ' . $a . '; font-size: 12.5pt; font-weight: bold; color: ' . $a . '; text-transform: uppercase; letter-spacing: .5pt; page-break-after: avoid; }
-.cat-title .cnt { font-size: 7.4pt; color: #888; font-weight: normal; text-transform: none; letter-spacing: 0; }
+.cat-title { margin: 0 0 3mm 0; font-size: 13pt; font-weight: bold; color: ' . $ink . '; page-break-after: avoid; }
+.cat-title .cnt { font-size: 7.2pt; font-weight: bold; color: ' . $a . '; background: #e3f2f0; border-radius: 1.6mm; padding: .3mm 1.6mm; margin-left: 1.6mm; }
 .group { margin-bottom: 5mm; }
 .group.break { page-break-before: always; }
 .group.first { page-break-before: auto; }
 .brandline { font-size: 6.8pt; font-weight: bold; color: ' . $a . '; text-transform: uppercase; letter-spacing: .5pt; }
-.pname { font-weight: bold; font-size: 8.6pt; line-height: 1.25; }
-.pdesc { font-size: 7pt; color: #555; line-height: 1.35; }
-.params { font-size: 6.9pt; color: #666; }
-.params b { color: #1f1f1f; }
-.pexcl { font-size: 11pt; font-weight: bold; color: #1f1f1f; }
-.pexcl .l, .pincl .l { font-size: 6.4pt; font-weight: normal; color: #777; }
-.pincl { font-size: 7.6pt; color: #444; }
+.pname { font-weight: bold; font-size: 8.6pt; line-height: 1.25; color: ' . $ink . '; }
+.pdesc { font-size: 7pt; color: #5d6b75; line-height: 1.38; }
+.params { font-size: 6.9pt; color: #5d6b75; }
+.params b { color: ' . $ink . '; }
+.pexcl { white-space: nowrap; font-size: 11pt; font-weight: bold; color: ' . $ink . '; }
+.pexcl .l, .pincl .l { font-size: 6.4pt; font-weight: normal; color: #5d6b75; }
+.pincl { font-size: 7.6pt; color: #3b4a55; }
 .imgbox { text-align: center; }
-.noimg { background: #f3efec; color: #b8aca3; text-align: center; font-size: 7pt; }
+.noimg { background: #eef3f4; color: #9aa7ae; text-align: center; font-size: 7pt; border-radius: 3mm; }
 
 /* Mřížka – 3 sloupce */
-table.grid { width: 100%; border-collapse: collapse; margin: 0 0 2.4mm; page-break-inside: avoid; }
+table.grid { width: 100%; border-collapse: collapse; margin: 0 0 2.6mm; page-break-inside: avoid; }
 table.grid td.cell { width: 33.33%; vertical-align: top; padding: 0 1.6mm; }
 table.grid td.cell.first { padding-left: 0; }
 table.grid td.cell.last { padding-right: 0; }
-table.grid div.card { border: .6pt solid #e3dcd6; padding: 2mm 2.4mm; }
+table.grid div.card { border: .7pt solid #d8e0e4; border-radius: 3.6mm; padding: 2.2mm 2.6mm; }
 table.grid .imgbox { height: 30mm; }
 table.grid .imgbox img { width: 30mm; height: 30mm; }
 table.grid .noimg { height: 30mm; line-height: 30mm; }
 table.grid .pname { height: 9mm; overflow: hidden; margin-top: 1mm; }
 table.grid .pdesc { height: 12.9mm; overflow: hidden; margin-top: 1mm; }
 table.grid .params { margin-top: 1.2mm; height: 3.6mm; }
-table.grid .prices { margin-top: 1.4mm; border-top: .5pt solid #ece6e1; padding-top: 1.4mm; }
+table.grid .prices { margin-top: 1.4mm; background: #eef3f4; border-radius: 2.6mm; padding: 1.4mm 2mm; }
 
 /* Řádky – 1 produkt na řádek */
-table.list { width: 100%; border-collapse: collapse; page-break-inside: avoid; border-bottom: .5pt solid #e3dcd6; }
+table.list { width: 100%; border-collapse: separate; border-spacing: 0; page-break-inside: avoid; border: .7pt solid #d8e0e4; border-radius: 3.6mm; margin-bottom: 2.2mm; }
 table.list td { vertical-align: top; padding: 2.2mm 0; }
-table.list td.img { width: 32mm; }
+table.list td.img { width: 33mm; padding-left: 2mm; }
 table.list .imgbox img { width: 29mm; height: 29mm; }
 table.list .noimg { width: 29mm; height: 29mm; line-height: 29mm; }
 table.list td.info { padding-left: 2mm; padding-right: 3mm; }
 table.list .pname { font-size: 9.4pt; margin: .4mm 0 1mm; }
 table.list .pdesc { margin-bottom: 1.2mm; }
-table.list td.pbox { width: 37mm; text-align: right; background: #faf7f5; padding: 2.4mm 2.6mm; }
+table.list td.pbox { width: 44mm; text-align: right; vertical-align: middle; padding: 2.2mm 2.2mm 2.2mm 0; }
+table.list .pbin { background: #eef3f4; border-radius: 3mm; padding: 2.4mm 2.6mm; }
 table.list .pexcl { font-size: 12pt; }
 
 /* Prezentace – 2 sloupce, velké foto, cenový pruh */
@@ -180,7 +190,7 @@ table.show { width: 100%; border-collapse: collapse; margin: 0 0 3.4mm; page-bre
 table.show td.cell { width: 50%; vertical-align: top; padding: 0 1.8mm; }
 table.show td.cell.first { padding-left: 0; }
 table.show td.cell.last { padding-right: 0; }
-table.show div.card { border: .6pt solid #e3dcd6; }
+table.show div.card { border: .7pt solid #d8e0e4; border-radius: 3.6mm; padding-bottom: 2.4mm; }
 table.show .inner { padding: 3mm 3.4mm 2.4mm; }
 table.show .imgbox { height: 55mm; padding-top: 3mm; }
 table.show .imgbox img { width: 52mm; height: 52mm; }
@@ -188,12 +198,11 @@ table.show .noimg { height: 55mm; line-height: 55mm; }
 table.show .pname { font-size: 10pt; height: 10.4mm; overflow: hidden; margin-top: .6mm; }
 table.show .pdesc { font-size: 7.4pt; height: 14mm; overflow: hidden; margin-top: 1.2mm; }
 table.show .params { margin-top: 1.4mm; }
-table.show .band { background: ' . $a . '; color: ' . $at . '; padding: 2mm 3.4mm; }
+table.show .band { background: ' . $a . '; color: ' . $at . '; padding: 2mm 3.4mm; margin: 0 2.4mm; border-radius: 3mm; }
 table.show .band table { width: 100%; border-collapse: collapse; }
-table.show .band td { padding: 0; vertical-align: bottom; color: ' . $at . '; }
+table.show .band td { padding: 0; vertical-align: middle; color: ' . $at . '; }
 table.show .band .pexcl, table.show .band .pincl, table.show .band .l { color: ' . $at . '; }
 table.show .band .pexcl { font-size: 13pt; }
-
 
 /* Vintage – papír, produkty střídavě vlevo/vpravo, cenový štítek */
 #paper { position: fixed; top: -24mm; left: -11mm; width: 210mm; height: 297mm; z-index: -1; }
@@ -232,13 +241,17 @@ table.badge td.val { background: #f1e3c4; color: #5a3d22; font-size: 13.5pt; bor
 /* Titulní strana */
 .cover { text-align: center; padding-top: 34mm; }
 .pbreak { page-break-before: always; height: 0; }
-.cover .logo img { height: 34mm; }
-.cover .logo .logo-text { font-size: 30pt; font-weight: bold; color: ' . $a . '; }
-.cover .ctitle { font-size: 26pt; font-weight: bold; color: ' . $a . '; margin-top: 16mm; letter-spacing: .4pt; }
-.cover .cline { width: 30mm; height: 1.6pt; background: ' . $a . '; margin: 5mm auto; }
-.cover .csub { font-size: 10.5pt; color: #555; }
-.cover .cweb { font-size: 15pt; font-weight: bold; color: ' . $a . '; margin-top: 22mm; }
-.cover .cbox { margin: 8mm auto 0; width: 120mm; border-top: .6pt solid #d9d2cc; padding-top: 4mm; font-size: 8.4pt; color: #444; line-height: 1.6; }
+.cover .logo img { height: 30mm; }
+.cover .logo .logo-text { font-size: 30pt; }
+.cover .ctitle { font-size: 26pt; font-weight: bold; color: ' . $ink . '; margin-top: 16mm; }
+.cover .cline { width: 30mm; height: 2pt; background: ' . $a2 . '; margin: 5mm auto; border-radius: 1pt; }
+.cover .csub { font-size: 10.5pt; color: #5d6b75; }
+.cover .cweb { font-size: 16pt; font-weight: bold; margin-top: 22mm; }
+.cover .cbox { margin: 8mm auto 0; width: 125mm; background: #eef3f4; border-radius: 4mm; padding: 4mm; font-size: 8.4pt; color: #3b4a55; line-height: 1.6; }
+body.style-vintage .cover .cbox { background: transparent; border-top: .6pt solid #a07c4e; border-radius: 0; }
+body.style-vintage .ship { background: #8a6a43; color: #fff8ea; }
+body.style-vintage .cwrap, body.style-vintage .note { background: #efe2c5; }
+body.style-vintage .doc-title { color: #3e2a1c; }
 ';
 	}
 
@@ -255,18 +268,20 @@ table.badge td.val { background: #f1e3c4; color: #5a3d22; font-size: 13.5pt; bor
 			'%s %s  ·  %s  ·  %s',
 			$this->t['valid_from'],
 			I18n::date( $this->opt['valid_from'], $this->opt['lang'] ),
-			sprintf( $this->t['prices_in'], $this->opt['currency'] ),
+			sprintf( $this->t['prices_in'], 'EUR' === $this->opt['currency'] ? 'EUR' : $this->cur_label() ),
 			$this->t['per_piece']
 		);
 		return array(
 			'accent'      => (string) $s['accent'],
+			'ink'         => (string) $s['ink'],
+			'accent2'     => (string) $s['accent2'],
 			'footer'      => implode( '   |   ', array_filter( array( $s['company'], $s['web'], $s['email'], $s['phone'] ) ) ),
 			'page_label'  => $this->t['page'],
 			'footer_from' => $cover ? 2 : 1,
 			'head'        => $is_cat ? array(
 				'from'  => 2,
 				'logo'  => Images::prepared( (int) $s['logo_id'], 400, true ),
-				'name'  => (string) $s['company'],
+				'name'  => '' !== (string) $s['web'] ? (string) $s['web'] : (string) $s['company'],
 				'title' => $this->t['title_catalog'],
 				'meta'  => $meta,
 			) : null,
@@ -278,13 +293,32 @@ table.badge td.val { background: #f1e3c4; color: #5a3d22; font-size: 13.5pt; bor
 		if ( $path ) {
 			return '<span class="' . esc_attr( $class ) . '"><img src="' . esc_attr( $path ) . '" alt=""></span>';
 		}
-		return '<span class="' . esc_attr( $class ) . '"><span class="logo-text">' . esc_html( $this->s['company'] ) . '</span></span>';
+		$txt = '' !== (string) $this->s['web'] ? $this->web_html() : esc_html( $this->s['company'] );
+		return '<span class="' . esc_attr( $class ) . '"><span class="logo-text">' . $txt . '</span></span>';
+	}
+
+	/** „GeoGastro.eu“ dvoubarevně jako logo webu (název tmavě, koncovka akcentem). */
+	private function web_html(): string {
+		$web = (string) $this->s['web'];
+		$dot = strrpos( $web, '.' );
+		if ( false === $dot || 0 === $dot ) {
+			return '<span class="w1">' . esc_html( $web ) . '</span>';
+		}
+		return '<span class="w1">' . esc_html( substr( $web, 0, $dot ) ) . '</span><span class="w2">' . esc_html( substr( $web, $dot ) ) . '</span>';
+	}
+
+	/** Označení měny v textu: v češtině „Kč“, jinak kód (CZK/EUR). */
+	private function cur_label(): string {
+		if ( 'cs' === I18n::text_lang( $this->opt['lang'] ) ) {
+			return 'EUR' === $this->opt['currency'] ? '€' : 'Kč';
+		}
+		return (string) $this->opt['currency'];
 	}
 
 	private function meta_line(): string {
 		$parts = array(
 			$this->t['valid_from'] . ' <b>' . esc_html( I18n::date( $this->opt['valid_from'], $this->opt['lang'] ) ) . '</b>',
-			sprintf( esc_html( $this->t['prices_in'] ), '<b>' . esc_html( $this->opt['currency'] ) . '</b>' ),
+			sprintf( esc_html( $this->t['prices_in'] ), '<b>' . esc_html( 'EUR' === $this->opt['currency'] ? 'EUR' : $this->cur_label() ) . '</b>' ),
 			esc_html( $this->t['per_piece'] ),
 		);
 		return implode( ' &nbsp;·&nbsp; ', $parts );
@@ -330,8 +364,8 @@ table.badge td.val { background: #f1e3c4; color: #5a3d22; font-size: 13.5pt; bor
 			$c2[] = esc_html( $t['bank'] . ': ' . $bank );
 		}
 
-		$h  = '<table class="contacts"><tr><td>' . $c1 . '</td><td>' . implode( '<br>', $c2 ) . '</td>';
-		$h .= '<td class="order">' . ( '' !== $s['web'] ? '<div class="lbl">' . esc_html( $t['order_online'] ) . '</div><div class="web">' . esc_html( $s['web'] ) . '</div>' : '' ) . '</td></tr></table>';
+		$h  = '<div class="cwrap"><table class="contacts"><tr><td>' . $c1 . '</td><td>' . implode( '<br>', $c2 ) . '</td>';
+		$h .= '<td class="order">' . ( '' !== $s['web'] ? '<div class="lbl">' . esc_html( $t['order_online'] ) . '</div><div class="web">' . $this->web_html() . '</div>' : '' ) . '</td></tr></table></div>';
 		$ship = $this->shipping();
 		if ( '' !== $ship ) {
 			$h .= '<div class="ship">' . $ship . '</div>';
@@ -345,7 +379,7 @@ table.badge td.val { background: #f1e3c4; color: #5a3d22; font-size: 13.5pt; bor
 		$h  .= '<div class="ctitle">' . esc_html( $title ) . '</div><div class="cline"></div>';
 		$h  .= '<div class="csub">' . $this->meta_line() . '</div>';
 		if ( '' !== $s['web'] ) {
-			$h .= '<div class="cweb">' . esc_html( $s['web'] ) . '</div>';
+			$h .= '<div class="cweb">' . $this->web_html() . '</div>';
 		}
 		$box = array( '<b>' . esc_html( $s['company'] ) . '</b>' );
 		if ( '' !== trim( $s['address'] ) ) {
@@ -434,10 +468,13 @@ table.badge td.val { background: #f1e3c4; color: #5a3d22; font-size: 13.5pt; bor
 			++$n;
 		}
 
-		$h = '<table class="pl"><thead><tr>' . $cols . '</tr></thead><tbody>';
+		// Zaoblené krajní buňky hlavičky.
+		$cols = (string) preg_replace( '/^<th class="/', '<th class="first ', $cols );
+		$cols = (string) preg_replace( '/<th class="([^"]*)">([^<]*)<\/th>$/', '<th class="$1 last">$2</th>', $cols );
+		$h    = '<table class="pl"><thead><tr>' . $cols . '</tr></thead><tbody>';
 		foreach ( $groups as $g ) {
 			if ( '' !== $g['name'] ) {
-				$h .= '<tr class="cat"><td colspan="' . (int) $n . '">' . esc_html( $g['name'] ) . '</td></tr>';
+				$h .= '<tr class="cat"><td colspan="' . (int) $n . '"><span class="tag">' . esc_html( $g['name'] ) . '</span></td></tr>';
 			}
 			$i = 0;
 			foreach ( $g['items'] as $it ) {
@@ -493,7 +530,7 @@ table.badge td.val { background: #f1e3c4; color: #5a3d22; font-size: 13.5pt; bor
 			if ( '' !== $g['name'] && 'vintage' === $style ) {
 				$h .= '<div class="vcat">' . esc_html( $g['name'] ) . '</div>';
 			} elseif ( '' !== $g['name'] ) {
-				$h .= '<div class="cat-title">' . esc_html( $g['name'] ) . ' <span class="cnt">(' . esc_html( sprintf( $this->t['products'], count( $g['items'] ) ) ) . ')</span></div>';
+				$h .= '<div class="cat-title">' . esc_html( $g['name'] ) . ' <span class="cnt">' . esc_html( sprintf( $this->t['products'], count( $g['items'] ) ) ) . '</span></div>';
 			}
 			if ( 'vintage' === $style ) {
 				foreach ( $g['items'] as $i => $it ) {
@@ -618,7 +655,7 @@ table.badge td.val { background: #f1e3c4; color: #5a3d22; font-size: 13.5pt; bor
 		$path = Images::prepared( (int) $it['image_id'], 520, false, true );
 		$img  = '<div class="vimgbox">';
 		if ( ! empty( $this->opt['stamp'] ) && ! empty( $it['georgia'] ) ) {
-			$img .= '<img class="stamp" src="' . esc_attr( BOMBORA_PLE_DIR . 'assets/pdf/stamp-georgia.png' ) . '" alt="">';
+			$img .= '<img class="stamp" src="' . esc_attr( BOMBORA_PLE_DIR . 'assets/pdf/stamp-' . I18n::text_lang( $lang ) . '.png' ) . '" alt="">';
 		}
 		$img .= $path ? '<img class="prod" src="' . esc_attr( $path ) . '" alt="">' : '<div class="noimg">–</div>';
 		$img .= '</div>';
@@ -660,7 +697,7 @@ table.badge td.val { background: #f1e3c4; color: #5a3d22; font-size: 13.5pt; bor
 		$left[] = '<b>' . esc_html( $t['carton_long'] ) . '</b> ' . esc_html( $this->carton_text( (int) $it['carton'] ) )
 			. ( $it['in_stock'] ? '' : '<span class="voos">' . esc_html( $t['out_of_stock'] ) . '</span>' );
 
-		$badge  = '<table class="badge"><tr><td class="cur">' . esc_html( $this->opt['currency'] ) . '</td><td class="val">' . esc_html( I18n::number( (float) $it['excl'], $lang ) ) . '</td></tr></table>';
+		$badge  = '<table class="badge"><tr><td class="cur">' . esc_html( $this->cur_label() ) . '</td><td class="val">' . esc_html( I18n::number( (float) $it['excl'], $lang ) ) . '</td></tr></table>';
 		$badge .= '<div class="vvat">' . esc_html( $t['excl_s'] ) . ' · ' . esc_html( $t['incl_s'] ) . ' ' . $this->money( (float) $it['incl'] ) . '</div>';
 		if ( ! empty( $this->opt['col_carton'] ) && $it['carton'] > 0 ) {
 			$badge .= '<div class="vvat">' . esc_html( $t['per_carton'] ) . ': ' . $this->money( (float) $it['excl'] * (int) $it['carton'] ) . '</div>';
@@ -678,7 +715,7 @@ table.badge td.val { background: #f1e3c4; color: #5a3d22; font-size: 13.5pt; bor
 	private function list_row( array $it ): string {
 		$h  = '<table class="list"><tr><td class="img">' . $this->img( $it, 300 ) . '</td>';
 		$h .= '<td class="info">' . $this->name_html( $it ) . '<div class="pdesc">' . esc_html( Data::excerpt( $it['desc'], 330 ) ) . '</div>' . $this->params_html( $it, true ) . '</td>';
-		$h .= '<td class="pbox">' . $this->prices_html( $it ) . '</td></tr></table>';
+		$h .= '<td class="pbox"><div class="pbin">' . $this->prices_html( $it ) . '</div></td></tr></table>';
 		return $h;
 	}
 

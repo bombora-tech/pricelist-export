@@ -45,8 +45,10 @@ final class Settings {
 			'ship_en'        => 'Free delivery: within Prague from CZK 5,000 excl. VAT, within the Czech Republic from CZK 10,000 excl. VAT.',
 			'note_en'        => 'Prices are per piece. Order in multiples of a carton at %web%. Prices and availability subject to change.',
 			// Vzhled.
-			'accent'         => '#7b1e2b',
+			'accent'         => '#0b6e66', // Tyrkysová jako web GeoGastro.eu.
 			'accent_text'    => '#ffffff',
+			'accent2'        => '#c8102e', // Červená (koncovka webu, štítky).
+			'ink'            => '#13232f', // Text a nadpisy.
 			// Data.
 			'carton_meta'    => '',
 			'carton_cats'    => array(), // term_id => počet ks.
@@ -91,7 +93,7 @@ final class Settings {
 			$out['note_en'] = isset( $in['note_en'] ) ? sanitize_textarea_field( $in['note_en'] ) : '';
 			$out['ship_cs'] = isset( $in['ship_cs'] ) ? sanitize_textarea_field( $in['ship_cs'] ) : '';
 			$out['ship_en'] = isset( $in['ship_en'] ) ? sanitize_textarea_field( $in['ship_en'] ) : '';
-			foreach ( array( 'accent', 'accent_text' ) as $k ) {
+			foreach ( array( 'accent', 'accent_text', 'accent2', 'ink' ) as $k ) {
 				$v         = isset( $in[ $k ] ) ? sanitize_hex_color( $in[ $k ] ) : '';
 				$out[ $k ] = $v ? $v : $d[ $k ];
 			}

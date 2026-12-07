@@ -93,7 +93,7 @@ final class I18n {
 				'page'          => 'Strana {PAGE_NUM} z {PAGE_COUNT}',
 				'per_piece'     => 'Ceny za 1 ks',
 				'other'         => 'Ostatní',
-				'products'      => 'Produktů: %d',
+				'products'      => 'produktů: %d',
 				'empty'         => 'Výběru neodpovídají žádné produkty.',
 			),
 			'en' => array(
@@ -129,7 +129,7 @@ final class I18n {
 				'page'          => 'Page {PAGE_NUM} of {PAGE_COUNT}',
 				'per_piece'     => 'Prices per piece',
 				'other'         => 'Other',
-				'products'      => 'Products: %d',
+				'products'      => 'products: %d',
 				'empty'         => 'No products match the selection.',
 			),
 		);

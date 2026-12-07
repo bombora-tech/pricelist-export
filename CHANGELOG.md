@@ -2,6 +2,19 @@
 
 Formát podle [Keep a Changelog](https://keepachangelog.com/cs/), verze podle [SemVer](https://semver.org/lang/cs/).
 
+## [1.3.0] - 2026-12-07
+
+### Změněno
+- Vzhled podle webu GeoGastro.eu: písmo Manrope, tyrkysová / červená / tmavě modrá, zaoblené panely, karty, štítky a cenové boxy; „GeoGastro.eu“ dvoubarevně jako logo webu (i bez nahraného loga). Barvy lze změnit v *Firma a vzhled* (hlavní, doplňková, text).
+- Česky exportovaný ceník je celý česky: měna „Kč“ (ve štítku i v záhlaví), razítko „Vyrobeno v Gruzii“ (v angličtině „Made in Georgia“).
+- Parametry ve stylu Vintage: Vinařská oblast, Odrůda hroznů, Zrání, Původ (v tomto pořadí; filtr `bombora_ple_param_patterns`).
+
+### Přidáno
+- Počet v kartonu z atributu „Množství v balení“ (např. „6 lahví“ → 6 ks).
+
+### Opraveno
+- Objem s desetinnou čárkou z atributu („0,75 l“) se už nezkracuje na „0“.
+
 ## [1.2.0] - 2026-12-07
 
 ### Přidáno

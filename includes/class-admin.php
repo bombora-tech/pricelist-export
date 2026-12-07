@@ -351,8 +351,10 @@ final class Admin {
 				<h2>Barvy</h2>
 				<table class="form-table">
 					<?php
-					self::field( 'accent', 'Hlavní barva', 'Nadpisy, hlavička tabulky, cenový pruh.', 'color' );
+					self::field( 'accent', 'Hlavní barva', 'Hlavička tabulky, pruh s dopravou, cenový pruh, štítky kategorií. Výchozí tyrkysová podle webu.', 'color' );
 					self::field( 'accent_text', 'Text na hlavní barvě', '', 'color' );
+					self::field( 'accent2', 'Doplňková barva', 'Koncovka webu (.eu), štítek „Není skladem“, čára na titulní straně.', 'color' );
+					self::field( 'ink', 'Barva textu a nadpisů', '', 'color' );
 					?>
 				</table>
 			</div>
@@ -526,7 +528,7 @@ final class Admin {
 		echo '<table class="widefat striped" style="max-width:720px"><tbody>';
 		echo '<tr><th>Produktů s cenou (vč. nedostupných)</th><td><strong>' . count( $items ) . '</strong></td></tr>';
 		foreach ( $data->carton_sources as $src => $cnt ) {
-			$label = $labels[ $src ] ?? ( 0 === strpos( $src, 'meta:' ) ? 'meta pole ' . substr( $src, 5 ) : $src );
+			$label = $labels[ $src ] ?? ( 0 === strpos( $src, 'meta:' ) ? 'meta pole ' . substr( $src, 5 ) : ( 0 === strpos( $src, 'attr:' ) ? 'atribut ' . substr( $src, 5 ) : $src ) );
 			echo '<tr><th>Karton – zdroj: ' . esc_html( $label ) . '</th><td>' . (int) $cnt . '</td></tr>';
 		}
 		echo '<tr><th>Bez značky</th><td>' . (int) $no_brand . '</td></tr>';

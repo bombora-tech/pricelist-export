@@ -255,6 +255,10 @@ final class Data {
 			$title = $short;
 		}
 		$brand = $this->brand( $base, $lang );
+		// „MARANI“ z atributu → „Marani“, když tak značka začíná název produktu.
+		if ( '' !== $brand && 0 === mb_stripos( $title, $brand ) ) {
+			$brand = mb_substr( $title, 0, mb_strlen( $brand ) );
+		}
 		$name  = $title;
 		if ( ! empty( $this->s['strip_brand'] ) && '' !== $brand ) {
 			$name = self::strip_prefix( $title, $brand );
@@ -442,6 +446,22 @@ final class Data {
 			}
 		}
 
+		// Atribut „Množství v balení: 6 lahví“ (počet kusů v kartonu).
+		if ( $n < 1 ) {
+			foreach ( array( $p, $base ) as $prod ) {
+				foreach ( $prod->get_attributes() as $key => $attr ) {
+					$label = $attr instanceof \WC_Product_Attribute && $attr->is_taxonomy() ? wc_attribute_label( $attr->get_name() ) : (string) $key;
+					if ( preg_match( '/mnozstvi.?v.?baleni|v.?kartonu|karton|carton|pack.?size|units.?per/i', remove_accents( $key . ' ' . $label ) ) ) {
+						if ( preg_match( '/(\d+)/', (string) $prod->get_attribute( $key ), $m ) && (int) $m[1] > 0 ) {
+							$n   = (int) $m[1];
+							$src = 'attr:' . $key;
+							break 2;
+						}
+					}
+				}
+			}
+		}
+
 		if ( $n < 1 ) {
 			foreach ( self::CARTON_KEYS as $k ) {
 				foreach ( $ids as $pid ) {
@@ -521,7 +541,7 @@ final class Data {
 			}
 			$v = trim( (string) $p->get_attribute( $a ) );
 			if ( '' !== $v ) {
-				return trim( explode( ',', $v )[0] );
+				return html_entity_decode( trim( explode( ', ', $v )[0] ), ENT_QUOTES, 'UTF-8' );
 			}
 		}
 		return (string) apply_filters( 'bombora_ple_brand', '', $p );
@@ -617,27 +637,36 @@ final class Data {
 	 * @return array<int,array{0:string,1:string}>
 	 */
 	private function params( \WC_Product $p, ?\WC_Product $parent ): array {
-		$src  = $parent ? $parent : $p;
-		$skip = '/(znack|brand|vyrobc|producer|objem|hmotnost|volume|weight|baleni|obsah|alkohol|alcohol|abv|rocnik|vintage|ean|gtin)/i';
-		$out  = array();
+		$src = $parent ? $parent : $p;
+		// Pořadí a výběr atributů (slug nebo název, bez diakritiky). Obsah alkoholu, ročník,
+		// výrobce, alergeny ani množství v balení se nezobrazují.
+		$wanted = (array) apply_filters(
+			'bombora_ple_param_patterns',
+			array(
+				'oblast|region',
+				'odrud|grape|variet',
+				'zrani|aging|ageing',
+				'puvod|origin|zeme',
+			)
+		);
+		$attrs = array();
 		foreach ( $src->get_attributes() as $key => $attr ) {
 			if ( ! $attr instanceof \WC_Product_Attribute || ! $attr->get_visible() || $attr->get_variation() ) {
 				continue;
 			}
-			if ( preg_match( $skip, (string) $key ) ) {
-				continue;
-			}
-			$value = trim( (string) $src->get_attribute( $key ) );
-			if ( '' === $value ) {
-				continue;
-			}
-			$label = $attr->is_taxonomy() ? wc_attribute_label( $attr->get_name(), $src ) : $attr->get_name();
-			if ( preg_match( $skip, remove_accents( (string) $label ) ) ) {
-				continue;
-			}
-			$out[] = array( html_entity_decode( (string) $label, ENT_QUOTES, 'UTF-8' ), html_entity_decode( $value, ENT_QUOTES, 'UTF-8' ) );
-			if ( count( $out ) >= 4 ) {
-				break;
+			$label   = $attr->is_taxonomy() ? wc_attribute_label( $attr->get_name(), $src ) : $attr->get_name();
+			$attrs[] = array( remove_accents( strtolower( $key . ' ' . $label ) ), html_entity_decode( (string) $label, ENT_QUOTES, 'UTF-8' ), $key );
+		}
+		$out = array();
+		foreach ( $wanted as $re ) {
+			foreach ( $attrs as $a ) {
+				if ( preg_match( '/(' . $re . ')/', $a[0] ) && ! preg_match( '/alkohol|alcohol|rocnik|vintage/', $a[0] ) ) {
+					$value = trim( (string) $src->get_attribute( $a[2] ) );
+					if ( '' !== $value ) {
+						$out[] = array( $a[1], html_entity_decode( $value, ENT_QUOTES, 'UTF-8' ) );
+					}
+					break;
+				}
 			}
 		}
 		return (array) apply_filters( 'bombora_ple_params', $out, $p );
@@ -692,7 +721,8 @@ final class Data {
 				$v      = $parent ? trim( (string) $parent->get_attribute( $k ) ) : '';
 			}
 			if ( '' !== $v ) {
-				return html_entity_decode( trim( explode( ',', $v )[0] ), ENT_QUOTES, 'UTF-8' );
+				// Více hodnot odděluje WooCommerce „, “ – desetinná čárka („0,75 l“) zůstane.
+				return html_entity_decode( trim( explode( ', ', $v )[0] ), ENT_QUOTES, 'UTF-8' );
 			}
 		}
 		return '';

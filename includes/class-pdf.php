@@ -35,7 +35,7 @@ final class Pdf {
 		$options->set( 'isJavascriptEnabled', false );
 		$options->set( 'isHtml5ParserEnabled', true );
 		$options->set( 'isFontSubsettingEnabled', true );
-		$options->set( 'defaultFont', 'DejaVu Sans' );
+		$options->set( 'defaultFont', 'Manrope' );
 		$options->set( 'defaultMediaType', 'print' );
 		$options->set( 'defaultPaperSize', 'a4' );
 		$options->set( 'dpi', 150 );
@@ -84,15 +84,17 @@ final class Pdf {
 	private static function draw_chrome( $dompdf, array $c ): void {
 		$canvas = $dompdf->getCanvas();
 		$fm     = $dompdf->getFontMetrics();
-		$reg    = $fm->getFont( 'DejaVu Sans' );
-		$bold   = $fm->getFont( 'DejaVu Sans', 'bold' );
+		$reg    = $fm->getFont( 'Manrope' );
+		$bold   = $fm->getFont( 'Manrope', 'bold' );
 		$W      = $canvas->get_width();
 		$H      = $canvas->get_height();
 		$left   = self::mm( 11 );
 		$right  = $W - self::mm( 11 );
 		$grey   = array( 0.47, 0.47, 0.47 );
-		$line   = self::rgb( '#d9d2cc' );
-		$accent = self::rgb( (string) ( $c['accent'] ?? '#7b1e2b' ) );
+		$line   = self::rgb( '#d8e0e4' );
+		$accent = self::rgb( (string) ( $c['accent'] ?? '#0b6e66' ) );
+		$ink    = self::rgb( (string) ( $c['ink'] ?? '#13232f' ) );
+		$accent2 = self::rgb( (string) ( $c['accent2'] ?? '#c8102e' ) );
 
 		$logo = null;
 		if ( ! empty( $c['head']['logo'] ) && is_readable( $c['head']['logo'] ) ) {
@@ -104,7 +106,7 @@ final class Pdf {
 		}
 
 		$canvas->page_script(
-			static function ( int $n, int $count, $pdf ) use ( $c, $fm, $reg, $bold, $W, $H, $left, $right, $grey, $line, $accent, $logo ) {
+			static function ( int $n, int $count, $pdf ) use ( $c, $fm, $reg, $bold, $W, $H, $left, $right, $grey, $line, $accent, $ink, $accent2, $logo ) {
 				// Zápatí.
 				if ( $n >= (int) ( $c['footer_from'] ?? 1 ) ) {
 					$y = $H - self::mm( 15 );
@@ -120,11 +122,19 @@ final class Pdf {
 					if ( $logo ) {
 						$pdf->image( $logo[0], $left, $top, $logo[1], $logo[2] );
 					} else {
-						$pdf->text( $left, $top + self::mm( 2 ), (string) $c['head']['name'], $bold, 12, $accent );
+						// Text „GeoGastro.eu“ jako logo webu: název tmavě, koncovka doplňkovou barvou.
+						$name = (string) $c['head']['name'];
+						$dot  = strrpos( $name, '.' );
+						$p1   = ( false !== $dot && $dot > 0 ) ? substr( $name, 0, $dot ) : $name;
+						$p2   = ( false !== $dot && $dot > 0 ) ? substr( $name, $dot ) : '';
+						$pdf->text( $left, $top + self::mm( 1.6 ), $p1, $bold, 13, $ink );
+						if ( '' !== $p2 ) {
+							$pdf->text( $left + $fm->getTextWidth( $p1, $bold, 13 ), $top + self::mm( 1.6 ), $p2, $bold, 13, $accent2 );
+						}
 					}
 					$t  = (string) $c['head']['title'];
 					$tw = $fm->getTextWidth( $t, $bold, 9 );
-					$pdf->text( $right - $tw, $top + self::mm( 0.6 ), $t, $bold, 9, $accent );
+					$pdf->text( $right - $tw, $top + self::mm( 0.6 ), $t, $bold, 9, $ink );
 					$m  = (string) $c['head']['meta'];
 					$mw = $fm->getTextWidth( $m, $reg, 7 );
 					$pdf->text( $right - $mw, $top + self::mm( 5.2 ), $m, $reg, 7, array( 0.33, 0.33, 0.33 ) );

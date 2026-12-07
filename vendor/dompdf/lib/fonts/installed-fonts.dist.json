@@ -64,5 +64,11 @@
         "bold_italic": "DejaVuSans-BoldOblique",
         "italic": "DejaVuSans-Oblique",
         "normal": "DejaVuSans"
+    },
+    "manrope": {
+        "normal": "Manrope-Regular",
+        "bold": "Manrope-Bold",
+        "italic": "Manrope-Regular",
+        "bold_italic": "Manrope-Bold"
     }
 }
