@@ -196,6 +196,7 @@ final class Admin {
 							<br><label style="margin-top:8px"><input type="checkbox" name="group" value="1" <?php checked( 1, (int) $o['group'] ); ?>> Seskupit podle kategorií</label>
 						</td></tr>
 						<tr><th>Doplňkové údaje</th><td>
+							<label><input type="checkbox" name="col_size" value="1" <?php checked( 1, (int) $o['col_size'] ); ?>> Objem / hmotnost zvlášť (ne v názvu)</label>
 							<label><input type="checkbox" name="col_ean" value="1" <?php checked( 1, (int) $o['col_ean'] ); ?>> EAN</label>
 							<label><input type="checkbox" name="col_sku" value="1" <?php checked( 1, (int) $o['col_sku'] ); ?>> Kód (SKU)</label>
 							<label data-show-for="table"><input type="checkbox" name="col_vat" value="1" <?php checked( 1, (int) $o['col_vat'] ); ?>> Sazba DPH</label>
@@ -322,10 +323,18 @@ final class Admin {
 					self::field( 'contact_person', 'Kontaktní osoba', 'Nepovinné.' );
 					self::field( 'phone', 'Telefon' );
 					self::field( 'email', 'E-mail', '', 'email' );
-					self::field( 'web', 'Web pro velkoobchodní nákup', 'Zobrazí se výrazně v hlavičce („Objednávky online“) a v zápatí, např. www.geogastro.eu.' );
+					self::field( 'web', 'Web pro velkoobchodní nákup', 'Zobrazí se výrazně v hlavičce („Objednávky online“) a v zápatí, např. GeoGastro.eu.' );
 					self::field( 'bank_czk', 'Bankovní účet (CZK)', 'Nepovinné – zobrazí se v ceníku v CZK.' );
 					self::field( 'bank_eur', 'Bankovní účet / IBAN (EUR)', 'Nepovinné – zobrazí se v ceníku v EUR.' );
 					?>
+				</table>
+			</div>
+			<div class="bple-card">
+				<h2>Doprava</h2>
+				<p class="description">Zvýrazněný pruh pod kontakty (a na titulní straně katalogu). Prázdné = nezobrazovat.</p>
+				<table class="form-table">
+					<tr><th scope="row"><label for="bple-ship_cs">Česky</label></th><td><textarea id="bple-ship_cs" name="<?php echo esc_attr( $n ); ?>[ship_cs]" rows="2" class="large-text"><?php echo esc_textarea( $s['ship_cs'] ); ?></textarea></td></tr>
+					<tr><th scope="row"><label for="bple-ship_en">Anglicky</label></th><td><textarea id="bple-ship_en" name="<?php echo esc_attr( $n ); ?>[ship_en]" rows="2" class="large-text"><?php echo esc_textarea( $s['ship_en'] ); ?></textarea></td></tr>
 				</table>
 			</div>
 			<div class="bple-card">
@@ -399,6 +408,16 @@ final class Admin {
 					<tr><th scope="row">Název</th><td>
 						<label><input type="checkbox" name="<?php echo esc_attr( $n ); ?>[strip_brand]" value="1" <?php checked( 1, (int) $s['strip_brand'] ); ?>> Ve sloupci „Název / popis“ vynechat značku ze začátku názvu</label>
 						<p class="description">„Khareba Saperavi – suché červené víno – 0,75 l“ → značka „Khareba“, název „Saperavi – suché červené víno – 0,75 l“.</p>
+					</td></tr>
+					<tr><th scope="row"><label for="bple-size">Objem / hmotnost</label></th><td>
+						<select id="bple-size" name="<?php echo esc_attr( $n ); ?>[size_source]">
+							<option value="auto" <?php selected( 'auto', $s['size_source'] ); ?>>Automaticky (atribut Objem/Hmotnost, jinak konec názvu)</option>
+							<option value="name" <?php selected( 'name', $s['size_source'] ); ?>>Jen z konce názvu („… – 0,75 l“)</option>
+							<?php foreach ( wc_get_attribute_taxonomies() as $a ) : $k = 'attr:pa_' . $a->attribute_name; ?>
+								<option value="<?php echo esc_attr( $k ); ?>" <?php selected( $k, $s['size_source'] ); ?>><?php echo esc_html( 'Atribut: ' . $a->attribute_label ); ?></option>
+							<?php endforeach; ?>
+						</select>
+						<p class="description">Při zapnutém „Objem / hmotnost zvlášť“ se údaj z konce názvu odstraní a zobrazí ve vlastním sloupci.</p>
 					</td></tr>
 					<tr><th scope="row">Viditelnost</th><td>
 						<label><input type="checkbox" name="<?php echo esc_attr( $n ); ?>[hide_hidden]" value="1" <?php checked( 1, (int) $s['hide_hidden'] ); ?>> Vynechat produkty se skrytou viditelností v katalogu</label>

@@ -40,7 +40,7 @@ final class Renderer {
 		$title  = $is_cat ? $this->t['title_catalog'] : $this->t['title_table'];
 
 		$h  = '<!DOCTYPE html><html lang="' . esc_attr( I18n::text_lang( $this->opt['lang'] ) ) . '"><head><meta charset="utf-8">';
-		$h .= '<title>' . esc_html( $title ) . '</title><style>' . $this->css() . '</style></head><body class="' . ( $is_cat ? 'catalog style-' . esc_attr( $this->opt['style'] ) : 'table' . ( ( (int) $this->opt['col_ean'] + (int) $this->opt['col_sku'] + (int) $this->opt['col_vat'] + (int) $this->opt['col_carton'] ) >= 2 ? ' cols-many' : '' ) ) . '">';
+		$h .= '<title>' . esc_html( $title ) . '</title><style>' . $this->css() . '</style></head><body class="' . ( $is_cat ? 'catalog style-' . esc_attr( $this->opt['style'] ) : 'table' . ( ( (int) $this->opt['col_size'] + (int) $this->opt['col_ean'] + (int) $this->opt['col_sku'] + (int) $this->opt['col_vat'] + (int) $this->opt['col_carton'] ) >= 2 ? ' cols-many' : '' ) ) . '">';
 
 		if ( $is_cat && ! empty( $this->opt['cover'] ) ) {
 			$h .= $this->cover( $title );
@@ -92,6 +92,8 @@ body { font-family: "DejaVu Sans", sans-serif; font-size: 8.2pt; color: #1f1f1f;
 .doc-meta b { color: #1f1f1f; }
 
 .contacts { width: 100%; border-collapse: collapse; background: #f6f3f1; border-top: 2.2pt solid ' . $a . '; margin-bottom: 4mm; }
+.ship { margin: -2.6mm 0 4mm; padding: 1.8mm 3mm; background: ' . $a . '; color: ' . $at . '; font-size: 8pt; font-weight: bold; }
+.cover .ship { margin: 8mm auto 0; width: 150mm; text-align: center; font-size: 9pt; }
 .contacts td { vertical-align: top; padding: 2.4mm 3mm; font-size: 7.6pt; line-height: 1.45; }
 .contacts .co { font-weight: bold; font-size: 8.6pt; }
 .contacts .order { text-align: right; }
@@ -116,6 +118,7 @@ table.pl th.w-brand { width: 17%; }
 table.pl th.w-ean { width: 13%; }
 table.pl th.w-sku { width: 9%; }
 table.pl th.w-carton { width: 7%; }
+table.pl th.w-size { width: 9%; }
 table.pl th.w-vat { width: 6%; }
 table.pl th.w-price { width: 13%; }
 body.cols-many table.pl th.w-price { width: 11.5%; }
@@ -291,6 +294,10 @@ table.show .band .pexcl { font-size: 13pt; }
 
 		$h  = '<table class="contacts"><tr><td>' . $c1 . '</td><td>' . implode( '<br>', $c2 ) . '</td>';
 		$h .= '<td class="order">' . ( '' !== $s['web'] ? '<div class="lbl">' . esc_html( $t['order_online'] ) . '</div><div class="web">' . esc_html( $s['web'] ) . '</div>' : '' ) . '</td></tr></table>';
+		$ship = $this->shipping();
+		if ( '' !== $ship ) {
+			$h .= '<div class="ship">' . $ship . '</div>';
+		}
 		return $h;
 	}
 
@@ -319,8 +326,19 @@ table.show .band .pexcl { font-size: 13pt; }
 		if ( $con ) {
 			$box[] = esc_html( implode( ' · ', $con ) );
 		}
+		$ship = $this->shipping();
+		if ( '' !== $ship ) {
+			$h .= '<div class="ship">' . $ship . '</div>';
+		}
 		$h .= '<div class="cbox">' . implode( '<br>', $box ) . '</div></div><div class="pbreak"></div>';
 		return $h;
+	}
+
+	/** Text o dopravě v jazyce exportu (escapovaný HTML). */
+	private function shipping(): string {
+		$key = 'cs' === I18n::text_lang( $this->opt['lang'] ) ? 'ship_cs' : 'ship_en';
+		$txt = trim( (string) $this->s[ $key ] );
+		return '' === $txt ? '' : nl2br( esc_html( $txt ) );
 	}
 
 	private function note(): string {
@@ -354,6 +372,10 @@ table.show .band .pexcl { font-size: 13pt; }
 
 		$cols = '<th class="w-brand">' . esc_html( $t['brand'] ) . '</th><th>' . esc_html( $t['name'] ) . '</th>';
 		$n    = 2;
+		if ( $o['col_size'] ) {
+			$cols .= '<th class="num w-size">' . esc_html( $t['size'] ) . '</th>';
+			++$n;
+		}
 		if ( $o['col_ean'] ) {
 			$cols .= '<th class="w-ean">' . esc_html( $t['ean'] ) . '</th>';
 			++$n;
@@ -391,6 +413,9 @@ table.show .band .pexcl { font-size: 13pt; }
 				$h .= '<tr class="' . esc_attr( implode( ' ', $cls ) ) . '">';
 				$h .= '<td class="brand">' . esc_html( $it['brand'] ) . '</td>';
 				$h .= '<td>' . esc_html( '' !== $it['brand'] ? $it['name'] : $it['title'] ) . ( $it['in_stock'] ? '' : ' <span class="oos">' . esc_html( $t['out_of_stock'] ) . '</span>' ) . '</td>';
+				if ( $o['col_size'] ) {
+					$h .= '<td class="num">' . esc_html( $it['size'] ) . '</td>';
+				}
 				if ( $o['col_ean'] ) {
 					$h .= '<td class="code">' . esc_html( $it['ean'] ) . '</td>';
 				}
@@ -469,10 +494,11 @@ table.show .band .pexcl { font-size: 13pt; }
 	/**
 	 * @param array<string,mixed> $it Položka.
 	 */
-	private function name_html( array $it ): string {
+	private function name_html( array $it, bool $oos = false ): string {
 		$h = '';
 		// Prázdný řádek značky drží zarovnání karet v řadě.
-		$h .= '<div class="brandline">' . ( '' !== $it['brand'] ? esc_html( $it['brand'] ) : '&nbsp;' ) . '</div>';
+		$h .= '<div class="brandline">' . ( '' !== $it['brand'] ? esc_html( $it['brand'] ) : '&nbsp;' )
+			. ( $oos && ! $it['in_stock'] ? ' <span class="oos">' . esc_html( $this->t['out_of_stock'] ) . '</span>' : '' ) . '</div>';
 		$h .= '<div class="pname">' . esc_html( '' !== $it['brand'] ? $it['name'] : $it['title'] ) . '</div>';
 		return $h;
 	}
@@ -481,14 +507,18 @@ table.show .band .pexcl { font-size: 13pt; }
 	 * @param array<string,mixed> $it Položka.
 	 */
 	private function params_html( array $it, bool $long = false ): string {
-		$p = array( esc_html( $this->t['carton_long'] ) . ': <b>' . esc_html( $this->carton_text( (int) $it['carton'] ) ) . '</b>' );
+		$p = array();
+		if ( ! empty( $this->opt['col_size'] ) && '' !== $it['size'] ) {
+			$p[] = '<b>' . esc_html( $it['size'] ) . '</b>';
+		}
+		$p[] = esc_html( $this->t['carton_long'] ) . ': <b>' . esc_html( $this->carton_text( (int) $it['carton'] ) ) . '</b>';
 		if ( $long && ! empty( $this->opt['col_ean'] ) && '' !== $it['ean'] ) {
 			$p[] = esc_html( $this->t['ean'] ) . ': ' . esc_html( $it['ean'] );
 		}
 		if ( $long && ! empty( $this->opt['col_sku'] ) && '' !== $it['sku'] ) {
 			$p[] = esc_html( $this->t['sku'] ) . ': ' . esc_html( $it['sku'] );
 		}
-		if ( ! $it['in_stock'] ) {
+		if ( $long && ! $it['in_stock'] ) {
 			$p[] = '<span class="oos">' . esc_html( $this->t['out_of_stock'] ) . '</span>';
 		}
 		return '<div class="params">' . implode( ' &nbsp;·&nbsp; ', $p ) . '</div>';
@@ -512,7 +542,7 @@ table.show .band .pexcl { font-size: 13pt; }
 	 */
 	private function grid_card( array $it ): string {
 		$h  = $this->img( $it, 360 );
-		$h .= $this->name_html( $it );
+		$h .= $this->name_html( $it, true );
 		$h .= '<div class="pdesc">' . esc_html( Data::excerpt( $it['desc'], 95 ) ) . '</div>';
 		$h .= $this->params_html( $it );
 		$h .= '<div class="prices">' . $this->prices_html( $it ) . '</div>';

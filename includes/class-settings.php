@@ -34,13 +34,15 @@ final class Settings {
 			'address'        => implode( "\n", $addr ),
 			'ico'            => '',
 			'dic'            => '',
-			'phone'          => '',
+			'phone'          => '+420 773 00 47 48',
 			'email'          => (string) get_option( 'woocommerce_email_from_address', get_option( 'admin_email' ) ),
-			'web'            => preg_replace( '/^www\./', 'www.', $host ),
-			'contact_person' => '',
+			'web'            => 'GeoGastro.eu',
+			'contact_person' => 'Aleksandre Chačaturov',
 			'bank_czk'       => '',
 			'bank_eur'       => '',
 			'note_cs'        => 'Ceny jsou uvedeny za 1 ks. Objednávky v násobcích kartonu na webu %web%. Změna cen a dostupnosti vyhrazena.',
+			'ship_cs'        => 'Doprava zdarma: po Praze od 5 000 Kč bez DPH, po celé ČR od 10 000 Kč bez DPH.',
+			'ship_en'        => 'Free delivery: within Prague from CZK 5,000 excl. VAT, within the Czech Republic from CZK 10,000 excl. VAT.',
 			'note_en'        => 'Prices are per piece. Order in multiples of a carton at %web%. Prices and availability subject to change.',
 			// Vzhled.
 			'accent'         => '#7b1e2b',
@@ -49,7 +51,8 @@ final class Settings {
 			'carton_meta'    => '',
 			'carton_cats'    => array(), // term_id => počet ks.
 			'carton_rule'    => 1,       // Méně než celý karton skladem = není skladem.
-			'brand_source'   => 'auto',  // auto | tax:<taxonomie> | attr:<pa_…>.
+			'brand_source'   => 'auto',
+			'size_source'    => 'auto',  // auto | name | attr:<pa_…>.  // auto | tax:<taxonomie> | attr:<pa_…>.
 			'strip_brand'    => 1,       // Odstranit značku ze začátku názvu.
 			'eur_missing'    => 'convert', // convert | skip.
 			'eur_rate'       => '',      // Ruční kurz CZK za 1 EUR (prázdné = z WCML).
@@ -86,6 +89,8 @@ final class Settings {
 			$out['address'] = isset( $in['address'] ) ? sanitize_textarea_field( $in['address'] ) : '';
 			$out['note_cs'] = isset( $in['note_cs'] ) ? sanitize_textarea_field( $in['note_cs'] ) : '';
 			$out['note_en'] = isset( $in['note_en'] ) ? sanitize_textarea_field( $in['note_en'] ) : '';
+			$out['ship_cs'] = isset( $in['ship_cs'] ) ? sanitize_textarea_field( $in['ship_cs'] ) : '';
+			$out['ship_en'] = isset( $in['ship_en'] ) ? sanitize_textarea_field( $in['ship_en'] ) : '';
 			foreach ( array( 'accent', 'accent_text' ) as $k ) {
 				$v         = isset( $in[ $k ] ) ? sanitize_hex_color( $in[ $k ] ) : '';
 				$out[ $k ] = $v ? $v : $d[ $k ];
@@ -109,6 +114,8 @@ final class Settings {
 			$out['hide_hidden']  = empty( $in['hide_hidden'] ) ? 0 : 1;
 			$bs                  = isset( $in['brand_source'] ) ? (string) $in['brand_source'] : 'auto';
 			$out['brand_source'] = preg_match( '/^(auto|none|tax:[a-z0-9_\-]+|attr:[a-z0-9_\-]+)$/', $bs ) ? $bs : 'auto';
+			$ss                  = isset( $in['size_source'] ) ? (string) $in['size_source'] : 'auto';
+			$out['size_source']  = preg_match( '/^(auto|name|attr:[a-z0-9_\-]+)$/', $ss ) ? $ss : 'auto';
 			$out['eur_missing']  = ( isset( $in['eur_missing'] ) && 'skip' === $in['eur_missing'] ) ? 'skip' : 'convert';
 			$rate                = isset( $in['eur_rate'] ) ? str_replace( ',', '.', trim( (string) $in['eur_rate'] ) ) : '';
 			$out['eur_rate']     = ( is_numeric( $rate ) && (float) $rate > 0 ) ? (string) (float) $rate : '';
@@ -133,6 +140,7 @@ final class Settings {
 			'group'      => 1,
 			'sort'       => 'brand',   // brand | name | menu.
 			'col_sku'    => 0,
+			'col_size'   => 1,
 			'col_ean'    => 0,
 			'col_vat'    => 0,
 			'col_carton' => 0,
@@ -160,7 +168,7 @@ final class Settings {
 		$out['stock']    = ( isset( $in['stock'] ) && 'all' === $in['stock'] ) ? 'all' : 'instock';
 		$out['cats']     = ( isset( $in['cats'] ) && is_array( $in['cats'] ) ) ? array_values( array_filter( array_map( 'absint', $in['cats'] ) ) ) : array();
 		$out['sort']     = ( isset( $in['sort'] ) && in_array( $in['sort'], array( 'brand', 'name', 'menu' ), true ) ) ? $in['sort'] : $d['sort'];
-		foreach ( array( 'group', 'col_sku', 'col_ean', 'col_vat', 'col_carton', 'cover', 'cat_break' ) as $k ) {
+		foreach ( array( 'group', 'col_size', 'col_sku', 'col_ean', 'col_vat', 'col_carton', 'cover', 'cat_break' ) as $k ) {
 			$out[ $k ] = empty( $in[ $k ] ) ? 0 : 1;
 		}
 		$date              = isset( $in['valid_from'] ) ? (string) $in['valid_from'] : '';

@@ -246,6 +246,14 @@ final class Data {
 		$tr_base = $parent ? ( wc_get_product( $this->translated_id( $parent->get_id(), 'product', $lang ) ) ?: $parent ) : $trp;
 
 		$title = wp_strip_all_tags( $trp->get_name() );
+		list( $short, $size ) = self::split_size( $title );
+		$attr_size            = $this->size_attr( $trp );
+		if ( '' !== $attr_size ) {
+			$size = $attr_size; // Atribut má přednost před údajem v názvu.
+		}
+		if ( ! empty( $this->opt['col_size'] ) && '' !== $size ) {
+			$title = $short;
+		}
 		$brand = $this->brand( $base, $lang );
 		$name  = $title;
 		if ( ! empty( $this->s['strip_brand'] ) && '' !== $brand ) {
@@ -274,6 +282,7 @@ final class Data {
 			'name'       => $name,
 			'brand'      => $brand,
 			'desc'       => $desc,
+			'size'       => $size,
 			'sku'        => (string) $p->get_sku(),
 			'ean'        => $this->ean( $p, $base ),
 			'carton'     => $carton,
@@ -594,6 +603,44 @@ final class Data {
 				if ( '' !== $v ) {
 					return $v;
 				}
+			}
+		}
+		return '';
+	}
+
+	/**
+	 * Objem / hmotnost z konce názvu: „Marani Saperavi – suché červené víno – 0,75 l“
+	 * → [„Marani Saperavi – suché červené víno“, „0,75 l“].
+	 *
+	 * @return array{0:string,1:string}
+	 */
+	public static function split_size( string $title ): array {
+		$parts = preg_split( '/\s+[–—-]\s+/u', trim( $title ) );
+		if ( is_array( $parts ) && count( $parts ) > 1 ) {
+			$last = trim( (string) end( $parts ) );
+			if ( mb_strlen( $last ) <= 30 && preg_match( '/\d/u', $last ) && preg_match( '/(\d|\s)(ml|cl|l|g|kg|ks|pcs|sáčk\w*|bags?)\b\)?\s*$/iu', $last ) ) {
+				array_pop( $parts );
+				return array( implode( ' – ', $parts ), $last );
+			}
+		}
+		return array( $title, '' );
+	}
+
+	/** Objem / hmotnost z atributu produktu (na VO má přednost před názvem). */
+	private function size_attr( \WC_Product $p ): string {
+		$src = (string) $this->s['size_source'];
+		if ( 'name' === $src ) {
+			return '';
+		}
+		$keys = 0 === strpos( $src, 'attr:' ) ? array( substr( $src, 5 ) ) : array( 'pa_objem', 'pa_hmotnost', 'pa_volume', 'pa_weight', 'pa_baleni', 'pa_velikost-baleni', 'pa_obsah', 'objem', 'hmotnost' );
+		foreach ( $keys as $k ) {
+			$v = trim( (string) $p->get_attribute( $k ) );
+			if ( '' === $v && $p->is_type( 'variation' ) ) {
+				$parent = wc_get_product( $p->get_parent_id() );
+				$v      = $parent ? trim( (string) $parent->get_attribute( $k ) ) : '';
+			}
+			if ( '' !== $v ) {
+				return html_entity_decode( trim( explode( ',', $v )[0] ), ENT_QUOTES, 'UTF-8' );
 			}
 		}
 		return '';

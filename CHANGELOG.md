@@ -2,6 +2,16 @@
 
 Formát podle [Keep a Changelog](https://keepachangelog.com/cs/), verze podle [SemVer](https://semver.org/lang/cs/).
 
+## [1.1.0] - 2026-12-07
+
+### Přidáno
+- Objem / hmotnost ve zvláštním sloupci (katalog: u parametrů) místo v názvu – volba při exportu (výchozí zapnuto). Zdroj: atribut Objem/Hmotnost, jinak konec názvu („… – 0,75 l“); volba zdroje v *Data a ceny*.
+- Pruh s informací o dopravě pod kontakty a na titulní straně katalogu (CS/EN text v *Firma a vzhled*). Výchozí: doprava zdarma po Praze od 5 000 Kč bez DPH, po celé ČR od 10 000 Kč bez DPH.
+
+### Změněno
+- Výchozí kontakty: Aleksandre Chačaturov, tel. +420 773 00 47 48, web GeoGastro.eu.
+- Katalog Mřížka: štítek „Není skladem“ u značky, aby karty v řadě zůstaly zarovnané.
+
 ## [1.0.0] - 2026-12-07
 
 ### Přidáno
