@@ -724,20 +724,26 @@ final class Data {
 			}
 		}
 		if ( ! empty( $this->opt['cats'] ) ) {
+			// Jen vybrané kategorie: produkt z nevybrané podkategorie (např. Qvevri › Oranžová vína)
+			// se zařadí do nejbližší vybrané nadřazené kategorie (Qvevri vína).
 			if ( null === $this->allowed ) {
-				$this->allowed = array();
-				foreach ( (array) $this->opt['cats'] as $c ) {
-					$this->allowed[ (int) $c ] = true;
-					foreach ( (array) get_term_children( (int) $c, 'product_cat' ) as $ch ) {
-						$this->allowed[ (int) $ch ] = true;
+				$this->allowed = array_fill_keys( array_map( 'intval', (array) $this->opt['cats'] ), true );
+			}
+			$cand = array();
+			foreach ( $ids as $id ) {
+				if ( isset( $this->allowed[ $id ] ) ) {
+					$cand[ $id ] = true;
+					continue;
+				}
+				foreach ( get_ancestors( $id, 'product_cat', 'taxonomy' ) as $anc ) {
+					if ( isset( $this->allowed[ (int) $anc ] ) ) {
+						$cand[ (int) $anc ] = true;
+						break;
 					}
 				}
 			}
-			$in = array_values( array_filter( $ids, function ( $id ) {
-				return isset( $this->allowed[ $id ] );
-			} ) );
-			if ( $in ) {
-				$ids = $in;
+			if ( $cand ) {
+				$ids = array_keys( $cand );
 			}
 		}
 		if ( ! $ids ) {

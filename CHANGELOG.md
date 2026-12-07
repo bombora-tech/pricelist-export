@@ -2,6 +2,11 @@
 
 Formát podle [Keep a Changelog](https://keepachangelog.com/cs/), verze podle [SemVer](https://semver.org/lang/cs/).
 
+## [1.8.3] - 2026-12-08
+
+### Opraveno
+- Při výběru kategorií se v PDF zobrazí jen vybrané kategorie jako skupiny. Produkt z nevybrané podkategorie (např. Qvevri vína › Oranžová vína) se zařadí do nejbližší vybrané nadřazené kategorie (Qvevri vína) – nadpis „Oranžová vína“ se už neobjeví.
+
 ## [1.8.2] - 2026-12-08
 
 ### Změněno
