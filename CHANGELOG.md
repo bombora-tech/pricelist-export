@@ -2,6 +2,11 @@
 
 Formát podle [Keep a Changelog](https://keepachangelog.com/cs/), verze podle [SemVer](https://semver.org/lang/cs/).
 
+## [1.9.1] - 2026-12-08
+
+### Opraveno
+- Atributy a údaje u produktu („Odrůda hroznů: Alexandrouli, Mujuretuli“, „Objem: 0,75 l“ …) se už nerozdělí na dva řádky – když se nevejdou, přesune se na další řádek celá dvojice název + hodnota.
+
 ## [1.9.0] - 2026-12-08
 
 ### Přidáno

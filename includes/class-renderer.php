@@ -89,6 +89,7 @@ body { font-family: "Manrope", "DejaVu Sans", sans-serif; font-size: 8.2pt; colo
 .w1 { color: ' . $ink . '; }
 .w2 { color: ' . $a2 . '; }
 a.wa { color: inherit; text-decoration: none; }
+.pair { display: inline-block; }
 
 /* Hlavička první strany – jako web: zaoblené panely, Manrope */
 .hdr { width: 100%; border-collapse: collapse; margin-bottom: 3.4mm; }
@@ -687,7 +688,7 @@ body.style-vintage .doc-title { color: #3e2a1c; }
 	private function params_html( array $it, bool $long = false ): string {
 		$p = array();
 		if ( ! empty( $this->opt['col_size'] ) && '' !== $it['size'] ) {
-			$p[] = esc_html( $this->size_label( (string) $it['size'] ) ) . ': <b>' . esc_html( $it['size'] ) . '</b>';
+			$p[] = self::nb( $this->size_label( (string) $it['size'] ) . ':' ) . '&nbsp;<b>' . self::nb( (string) $it['size'] ) . '</b>';
 		}
 		$p[] = esc_html( $this->t['carton_long'] ) . ': <b>' . esc_html( $this->carton_text( (int) $it['carton'] ) ) . '</b>';
 		if ( $long && ! empty( $this->opt['col_ean'] ) && '' !== $it['ean'] ) {
@@ -699,7 +700,27 @@ body.style-vintage .doc-title { color: #3e2a1c; }
 		if ( $long && ! $it['in_stock'] ) {
 			$p[] = '<span class="oos">' . esc_html( $this->t['out_of_stock'] ) . '</span>';
 		}
-		return $this->attrs_html( $it, $long ) . '<div class="params">' . implode( ' &nbsp;·&nbsp; ', $p ) . '</div>';
+		return $this->attrs_html( $it, $long ) . '<div class="params">' . self::pairs( $p ) . '</div>';
+	}
+
+	/**
+	 * Položky „název: hodnota“ vedle sebe; každá je nedělitelný blok (zalomí se celá),
+	 * oddělovač · patří k předchozí položce, aby byly všechny bloky na stejné účaří.
+	 *
+	 * @param string[] $items HTML položek.
+	 */
+	private static function pairs( array $items ): string {
+		$out = '';
+		$n   = count( $items );
+		foreach ( array_values( $items ) as $i => $html ) {
+			$out .= '<span class="pair">' . $html . ( $i < $n - 1 ? '&nbsp;&nbsp;·&nbsp;&nbsp;' : '' ) . '</span> ';
+		}
+		return $out;
+	}
+
+	/** Escapovaný text s nezlomitelnými mezerami (drží se na jednom řádku). */
+	private static function nb( string $txt ): string {
+		return str_replace( ' ', '&nbsp;', esc_html( $txt ) );
 	}
 
 	/** „Objem“ u litrů, „Hmotnost“ u gramů a kilogramů. */
@@ -719,9 +740,11 @@ body.style-vintage .doc-title { color: #3e2a1c; }
 		}
 		$p = array();
 		foreach ( (array) $it['params'] as $a ) {
-			$p[] = $long ? esc_html( $a[0] ) . ': <b>' . esc_html( $a[1] ) . '</b>' : esc_html( $a[1] );
+			// Název a hodnota atributu vždy spolu na jednom řádku (nezlomitelné mezery; dompdf
+			// nerespektuje white-space: nowrap u vložených prvků spolehlivě).
+			$p[] = $long ? self::nb( $a[0] . ':' ) . '&nbsp;<b>' . self::nb( $a[1] ) . '</b>' : self::nb( $a[1] );
 		}
-		return '<div class="attrs">' . implode( ' &nbsp;·&nbsp; ', $p ) . '</div>';
+		return '<div class="attrs">' . self::pairs( $p ) . '</div>';
 	}
 
 	/**
