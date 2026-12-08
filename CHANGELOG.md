@@ -2,6 +2,14 @@
 
 Formát podle [Keep a Changelog](https://keepachangelog.com/cs/), verze podle [SemVer](https://semver.org/lang/cs/).
 
+## [1.9.0] - 2026-12-08
+
+### Přidáno
+- Telefon v PDF je klikací odkaz na WhatsApp (https://wa.me/…): v kontaktech („Tel. / WhatsApp“), na titulní straně i v zápatí každé strany. Lze vypnout v *Firma a vzhled → WhatsApp*.
+
+### Změněno
+- Záhlaví: „Ceny v Kč bez DPH“ (anglicky „Prices in CZK excl. VAT“); datum platnosti a měna už nejsou tučně.
+
 ## [1.8.3] - 2026-12-08
 
 ### Opraveno

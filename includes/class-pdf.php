@@ -112,6 +112,13 @@ final class Pdf {
 					$y = $H - self::mm( 15 );
 					$pdf->line( $left, $y, $right, $y, $line, 0.6 );
 					$pdf->text( $left, $y + self::mm( 1.6 ), (string) $c['footer'], $reg, 6.8, $grey );
+					// Klikací telefon → WhatsApp (telefon je v zápatí poslední).
+					if ( ! empty( $c['wa'] ) && '' !== (string) $c['phone'] ) {
+						$ph = (string) $c['phone'];
+						$fw = $fm->getTextWidth( (string) $c['footer'], $reg, 6.8 );
+						$pw = $fm->getTextWidth( $ph, $reg, 6.8 );
+						$pdf->add_link( (string) $c['wa'], $left + $fw - $pw, $y + self::mm( 1.2 ), $pw, self::mm( 3.4 ) );
+					}
 					$label = str_replace( array( '{PAGE_NUM}', '{PAGE_COUNT}' ), array( $n, $count ), (string) $c['page_label'] );
 					$w     = $fm->getTextWidth( $label, $reg, 6.8 );
 					$pdf->text( $right - $w, $y + self::mm( 1.6 ), $label, $reg, 6.8, $grey );

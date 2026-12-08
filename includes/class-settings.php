@@ -88,6 +88,7 @@ final class Settings {
 			'ico'            => '',
 			'dic'            => '',
 			'phone'          => '+420 773 00 47 48',
+			'phone_wa'       => 1,       // Telefon v PDF jako odkaz na WhatsApp.
 			'email'          => (string) get_option( 'woocommerce_email_from_address', get_option( 'admin_email' ) ),
 			'web'            => 'GeoGastro.eu',
 			'contact_person' => 'Aleksandre Chačaturov',
@@ -150,6 +151,7 @@ final class Settings {
 				$out[ $k ] = isset( $in[ $k ] ) ? sanitize_text_field( $in[ $k ] ) : '';
 			}
 			$out['email']   = isset( $in['email'] ) ? sanitize_email( $in['email'] ) : '';
+			$out['phone_wa'] = empty( $in['phone_wa'] ) ? 0 : 1;
 			$out['address'] = isset( $in['address'] ) ? sanitize_textarea_field( $in['address'] ) : '';
 			$out['note_cs'] = isset( $in['note_cs'] ) ? sanitize_textarea_field( $in['note_cs'] ) : '';
 			$out['note_en'] = isset( $in['note_en'] ) ? sanitize_textarea_field( $in['note_en'] ) : '';

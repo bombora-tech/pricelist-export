@@ -434,6 +434,9 @@ final class Admin {
 					self::field( 'dic', 'DIČ' );
 					self::field( 'contact_person', 'Kontaktní osoba', 'Nepovinné.' );
 					self::field( 'phone', 'Telefon' );
+					?>
+					<tr><th scope="row">WhatsApp</th><td><label><input type="checkbox" name="<?php echo esc_attr( $n ); ?>[phone_wa]" value="1" <?php checked( 1, (int) $s['phone_wa'] ); ?>> Kliknutím na telefon v PDF otevřít chat ve WhatsAppu</label></td></tr>
+					<?php
 					self::field( 'email', 'E-mail', '', 'email' );
 					self::field( 'web', 'Web pro velkoobchodní nákup', 'Zobrazí se výrazně v hlavičce („Objednávky online“) a v zápatí, např. GeoGastro.eu.' );
 					self::field( 'bank_czk', 'Bankovní účet (CZK)', 'Nepovinné – zobrazí se v ceníku v CZK.' );

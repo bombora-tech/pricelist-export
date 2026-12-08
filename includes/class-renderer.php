@@ -88,6 +88,7 @@ body { font-family: "Manrope", "DejaVu Sans", sans-serif; font-size: 8.2pt; colo
 .num { text-align: right; white-space: nowrap; }
 .w1 { color: ' . $ink . '; }
 .w2 { color: ' . $a2 . '; }
+a.wa { color: inherit; text-decoration: none; }
 
 /* Hlavička první strany – jako web: zaoblené panely, Manrope */
 .hdr { width: 100%; border-collapse: collapse; margin-bottom: 3.4mm; }
@@ -302,6 +303,8 @@ body.style-vintage .doc-title { color: #3e2a1c; }
 			'ink'         => (string) $s['ink'],
 			'accent2'     => (string) $s['accent2'],
 			'footer'      => implode( '   |   ', array_filter( array( $s['company'], $s['web'], $s['email'], $s['phone'] ) ) ),
+			'phone'       => (string) $s['phone'],
+			'wa'          => $this->whatsapp_url(),
 			'page_label'  => $this->t['page'],
 			'footer_from' => $cover ? 2 : 1,
 			'head'        => $is_cat ? array(
@@ -341,10 +344,25 @@ body.style-vintage .doc-title { color: #3e2a1c; }
 		return (string) $this->opt['currency'];
 	}
 
+	/**
+	 * Odkaz na WhatsApp z telefonního čísla (https://wa.me/420…), nebo '' když je vypnuto.
+	 */
+	public function whatsapp_url(): string {
+		if ( empty( $this->s['phone_wa'] ) ) {
+			return '';
+		}
+		$d = preg_replace( '/\D+/', '', (string) $this->s['phone'] );
+		$d = (string) preg_replace( '/^00/', '', (string) $d );
+		if ( 9 === strlen( $d ) ) {
+			$d = '420' . $d; // Číslo bez předvolby = Česko.
+		}
+		return strlen( $d ) >= 10 ? 'https://wa.me/' . $d : '';
+	}
+
 	private function meta_line(): string {
 		$parts = array(
-			$this->t['valid_from'] . ' <b>' . esc_html( I18n::date( $this->opt['valid_from'], $this->opt['lang'] ) ) . '</b>',
-			sprintf( esc_html( $this->t['prices_in'] ), '<b>' . esc_html( 'EUR' === $this->opt['currency'] ? 'EUR' : $this->cur_label() ) . '</b>' ),
+			esc_html( $this->t['valid_from'] . ' ' . I18n::date( $this->opt['valid_from'], $this->opt['lang'] ) ),
+			esc_html( sprintf( $this->t['prices_in'], 'EUR' === $this->opt['currency'] ? 'EUR' : $this->cur_label() ) ),
 			esc_html( $this->t['per_piece'] ),
 		);
 		return implode( ' &nbsp;·&nbsp; ', $parts );
@@ -380,7 +398,10 @@ body.style-vintage .doc-title { color: #3e2a1c; }
 			$c2[] = esc_html( $t['contact'] . ': ' . $s['contact_person'] );
 		}
 		if ( '' !== $s['phone'] ) {
-			$c2[] = esc_html( $t['phone'] . ': ' . $s['phone'] );
+			$wa   = $this->whatsapp_url();
+			$c2[] = '' !== $wa
+				? esc_html( $t['phone_wa'] ) . ': <a class="wa" href="' . esc_url( $wa ) . '">' . esc_html( $s['phone'] ) . '</a>'
+				: esc_html( $t['phone'] . ': ' . $s['phone'] );
 		}
 		if ( '' !== $s['email'] ) {
 			$c2[] = esc_html( $t['email'] . ': ' . $s['email'] );
@@ -426,9 +447,19 @@ body.style-vintage .doc-title { color: #3e2a1c; }
 		if ( $ids ) {
 			$box[] = esc_html( implode( ' · ', $ids ) );
 		}
-		$con = array_filter( array( $s['contact_person'], $s['phone'], $s['email'] ) );
+		$con = array();
+		if ( '' !== $s['contact_person'] ) {
+			$con[] = esc_html( $s['contact_person'] );
+		}
+		if ( '' !== $s['phone'] ) {
+			$wa    = $this->whatsapp_url();
+			$con[] = '' !== $wa ? '<a class="wa" href="' . esc_url( $wa ) . '">' . esc_html( $s['phone'] ) . ' (WhatsApp)</a>' : esc_html( $s['phone'] );
+		}
+		if ( '' !== $s['email'] ) {
+			$con[] = esc_html( $s['email'] );
+		}
 		if ( $con ) {
-			$box[] = esc_html( implode( ' · ', $con ) );
+			$box[] = implode( ' · ', $con );
 		}
 		$ship = $this->shipping();
 		if ( '' !== $ship ) {
